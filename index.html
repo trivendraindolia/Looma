@@ -709,6 +709,13 @@
         <h3 id="mmTitle" class="brand-font text-xl font-bold txt-primary">Finding Live Players...</h3>
         <p id="mmStatusSub" class="text-xs txt-muted mt-1">3 Rounds · 80s · Min 2, Max 10 players</p>
       </div>
+      <div id="mmShareRow" class="hidden subtle-box rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-left">
+        <div>
+          <div class="text-[9px] font-bold txt-muted uppercase">Room Code</div>
+          <div id="mmRoomCodeText" class="mono text-xs font-extrabold text-blue-400">SQD-XXXX</div>
+        </div>
+        <button id="mmCopyInviteBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold">Copy Link</button>
+      </div>
       <div id="mmPlayersGrid" class="flex flex-wrap justify-center gap-2 py-1"></div>
       <div class="space-y-2">
         <button id="mmStartNowBtn" type="button" class="hidden w-full py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-rose-500 text-white font-extrabold text-xs shadow-lg">
@@ -845,6 +852,22 @@
       </div>
       <div id="actionPlayerButtons" class="space-y-2"></div>
       <button id="closePlayerActionBtn" type="button" class="w-full py-2 rounded-xl card-box txt-secondary text-xs font-bold">Close</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LIVE INCOMING GAME INVITE ==================== -->
+  <div id="incomingInviteModal" class="hidden fixed inset-0 z-[58] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-xs w-full p-5 space-y-4 text-center shadow-2xl border border-blue-500/40">
+      <div id="inviteHostAvatar" class="w-16 h-16 mx-auto flex items-center justify-center"></div>
+      <div>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-400 text-[10px] font-extrabold uppercase tracking-wider">Live Game Invite</span>
+        <h3 id="inviteHostTitle" class="brand-font text-lg font-bold txt-primary mt-1.5">@friend invited you!</h3>
+        <p id="inviteMetaText" class="text-xs txt-muted mt-0.5">Tap Accept to join their match immediately</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="acceptInviteBtn" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-md">Accept &amp; Join</button>
+        <button id="declineInviteBtn" type="button" class="py-2.5 rounded-xl card-box txt-secondary text-xs font-bold">Decline</button>
+      </div>
     </div>
   </div>
 
@@ -2994,7 +3017,13 @@ const RAW_WORDS = [
           globalPresenceChannel
             .on('presence', { event: 'sync' }, syncOnline)
             .on('presence', { event: 'join' }, syncOnline)
-            .on('presence', { event: 'leave' }, syncOnline);
+            .on('presence', { event: 'leave' }, syncOnline)
+            .on('broadcast', { event: 'room_invite' }, ({ payload }) => {
+              if (!payload || !sbUserId) return;
+              if (Array.isArray(payload.targetIds) && payload.targetIds.includes(sbUserId)) {
+                showIncomingGameInvite(payload);
+              }
+            });
 
           await globalPresenceChannel.subscribe(async (status) => {
             if (status === 'SUBSCRIBED') {
@@ -3289,6 +3318,49 @@ const RAW_WORDS = [
         showBannerToast('Removed @' + targetPlayer.name + ' from matchmaking.');
       }
 
+      let pendingGameInvite = null;
+      function showIncomingGameInvite(inv) {
+        if (!gameScreen.classList.contains('hidden')) return;
+        pendingGameInvite = inv;
+        SFX.join();
+        document.getElementById('inviteHostAvatar').innerHTML = renderAvatarSvg(inv.hostAvatar || decodeAvatar(inv.hostName), 58);
+        document.getElementById('inviteHostTitle').textContent = '@' + (inv.hostName || 'Friend') + ' invited you!';
+        document.getElementById('inviteMetaText').textContent = 'Mode: ' + String(inv.gameMode || 'classic').toUpperCase() + ' · Room ' + inv.roomCode;
+        document.getElementById('incomingInviteModal').classList.remove('hidden');
+      }
+
+      document.getElementById('acceptInviteBtn').addEventListener('click', async () => {
+        const inv = pendingGameInvite;
+        pendingGameInvite = null;
+        document.getElementById('incomingInviteModal').classList.add('hidden');
+        if (!inv || !inv.roomCode) return;
+        SFX.select();
+        selectedGameMode = inv.gameMode || 'classic';
+        matchmakingModal.classList.remove('hidden');
+        document.getElementById('mmTitle').textContent = 'Joining @' + (inv.hostName || 'Friend') + "'s Match...";
+        document.getElementById('mmStatusSub').textContent = 'Connected to Friends Lobby · Waiting for host to start';
+        document.getElementById('mmShareRow').classList.remove('hidden');
+        document.getElementById('mmRoomCodeText').textContent = inv.roomCode;
+        document.getElementById('mmStartNowBtn').classList.add('hidden');
+        if (sb && sbUserId) {
+          try { await sb.from('room_players').upsert({ room_code: inv.roomCode, user_id: sbUserId, score: 0 }, { onConflict: 'room_code,user_id' }); } catch (_) {}
+        }
+        await connectSupabaseRoomChannel(inv.roomCode, false);
+      });
+
+      document.getElementById('declineInviteBtn').addEventListener('click', () => {
+        pendingGameInvite = null;
+        SFX.tap();
+        document.getElementById('incomingInviteModal').classList.add('hidden');
+      });
+
+      document.getElementById('mmCopyInviteBtn').addEventListener('click', () => {
+        const url = window.location.origin + window.location.pathname + '?room=' + encodeURIComponent(roomCode);
+        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+        SFX.select();
+        showBannerToast('Invite link copied! Share it with your friend.');
+      });
+
       function renderWaitingLobbyPlayers(list) {
         // Update Private Room Lobby
         const box = document.getElementById('roomLobbyPlayers');
@@ -3328,8 +3400,23 @@ const RAW_WORDS = [
             }
             mmGrid.appendChild(c);
           });
+          // Auto-promote host if room has >= 2 players and original host is gone
+          if (mpMode === 'client' && list.length >= 2 && list[0] && list[0].id === mpMyPlayerId) {
+            mpMode = 'host';
+          }
           const startBtn = document.getElementById('mmStartNowBtn');
-          if (startBtn) startBtn.classList.toggle('hidden', !(mpMode === 'host' && list.length >= 2));
+          if (startBtn) {
+            const ready = mpMode === 'host' && list.length >= 2;
+            startBtn.classList.toggle('hidden', !ready);
+            if (ready) {
+              startBtn.textContent = 'Start Live Match (' + list.length + ' Players)';
+              document.getElementById('mmTitle').textContent = list.length + ' Players Ready!';
+              document.getElementById('mmStatusSub').textContent = 'Tap Start Live Match below to begin!';
+            } else if (list.length >= 2) {
+              document.getElementById('mmTitle').textContent = list.length + ' Players Ready!';
+              document.getElementById('mmStatusSub').textContent = 'Waiting for host to tap Start...';
+            }
+          }
         }
       }
 
@@ -3564,12 +3651,14 @@ const RAW_WORDS = [
         let targetCode = '';
         let hostingNew = true;
 
+        document.getElementById('mmShareRow').classList.toggle('hidden', !friendsOnly);
+
         if (!friendsOnly && sb && sbUserId) {
           try {
             const cutoff = new Date(Date.now() - 30 * 60 * 1000).toISOString();
             const { data: openRooms } = await sb
               .from('rooms')
-              .select('code, status, created_at')
+              .select('code, status, host_id, created_at')
               .eq('is_public', true)
               .in('status', ['playing', 'waiting'])
               .eq('topic_vibe', 'all')
@@ -3578,8 +3667,8 @@ const RAW_WORDS = [
               .limit(12);
 
             if (openRooms && openRooms.length) {
-              // Prioritize ongoing live matches first, then waiting lobbies, with < 10 players
-              const ordered = openRooms.slice().sort((a, b) => (a.status === 'playing' ? -1 : 1) - (b.status === 'playing' ? -1 : 1));
+              const liveRooms = openRooms.filter(r => r.host_id !== sbUserId && (onlineUserIds.size === 0 || onlineUserIds.has(r.host_id)));
+              const ordered = liveRooms.sort((a, b) => (a.status === 'playing' ? -1 : 1) - (b.status === 'playing' ? -1 : 1));
               for (const r of ordered) {
                 const { count } = await sb.from('room_players').select('*', { count: 'exact', head: true }).eq('room_code', r.code);
                 if ((count || 0) < 10) {
@@ -3606,7 +3695,39 @@ const RAW_WORDS = [
         }
 
         if (!targetCode) targetCode = (friendsOnly ? 'SQD-' : 'PUB-') + Math.random().toString(36).slice(2, 6).toUpperCase();
+        if (friendsOnly) {
+          document.getElementById('mmRoomCodeText').textContent = targetCode;
+          if (sb && sbUserId) {
+            try {
+              await sb.from('rooms').upsert({
+                code: targetCode, name: privateRoomState.name, host_id: sbUserId,
+                topic_vibe: 'all', is_public: false, max_players: 10, rounds: 3, turn_duration: privateRoomState.duration, status: 'waiting'
+              }, { onConflict: 'code' });
+              await sb.from('room_players').upsert({ room_code: targetCode, user_id: sbUserId, score: 0 }, { onConflict: 'room_code,user_id' });
+            } catch (_) {}
+          }
+        }
+
         await connectSupabaseRoomChannel(targetCode, hostingNew);
+
+        // Send live realtime invite popup to every invited online friend!
+        if (friendsOnly && invitedFriends.length && globalPresenceChannel) {
+          const myName = sanitizeHandle(playerNameInput.value) || 'Player';
+          const targetIds = invitedFriends.map(f => f.id);
+          globalPresenceChannel.send({
+            type: 'broadcast',
+            event: 'room_invite',
+            payload: {
+              roomCode: targetCode,
+              hostId: sbUserId,
+              hostName: myName,
+              hostAvatar: myAvatar,
+              gameMode: selectedGameMode,
+              targetIds
+            }
+          });
+          showBannerToast('Live invite sent to ' + invitedFriends.length + ' friend' + (invitedFriends.length > 1 ? 's' : '') + '!');
+        }
       }
 
       async function openPrivateRoomLobby(codeOverride, asClient) {
