@@ -264,11 +264,11 @@
         <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl subtle-box">
           <button id="modeTabRandom" type="button" class="mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all bg-blue-600 text-white shadow-sm flex items-center justify-center gap-1">
             <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-            <span>Random 4P</span>
+            <span>Quick Match</span>
           </button>
           <button id="modeTabSquad" type="button" class="mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all txt-secondary hover:txt-primary flex items-center justify-center gap-1">
             <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-            <span>Squad 4P</span>
+            <span>Friends</span>
           </button>
           <button id="modeTabRoom" type="button" class="mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all txt-secondary hover:txt-primary flex items-center justify-center gap-1">
             <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
@@ -281,13 +281,13 @@
           <div class="subtle-box rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span class="font-semibold txt-primary">4-Player Quick Match</span>
+              <span class="font-semibold txt-primary">Quick Match (2–10 Players · 80s)</span>
             </div>
             <span id="randomModeVibeSummary" class="text-[11px] txt-muted font-medium">3 Rounds · Random</span>
           </div>
           <button id="startRandomMatchBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Find 4-Player Match</span>
+            <span>Find Live Match</span>
           </button>
         </div>
 
@@ -295,15 +295,15 @@
         <div id="panelModeSquad" class="hidden space-y-2.5">
           <div class="subtle-box rounded-2xl p-3 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold txt-secondary">Your 4-Player Squad</span>
+              <span class="text-[11px] font-bold txt-secondary">Play with Friends (No AI · Min 2)</span>
               <button id="squadInviteFriendsBtn" type="button" class="text-[11px] font-bold text-blue-400 hover:underline">+ Invite Friends</button>
             </div>
             <div id="squadSlotsGrid" class="grid grid-cols-4 gap-1.5"></div>
-            <p class="text-[10px] txt-muted text-center">Invite 1–3 teammates. Empty seats auto-fill to 4 players.</p>
+            <p class="text-[10px] txt-muted text-center">Invite friends &amp; start live with 2–10 real players (zero AI bots).</p>
           </div>
           <button id="startSquadMatchBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
             <i data-lucide="users" class="w-4 h-4"></i>
-            <span id="squadMatchBtnLabel">Start Squad Matchmaking (1/4)</span>
+            <span id="squadMatchBtnLabel">Start Friends Match (Min 2)</span>
           </button>
         </div>
 
@@ -358,7 +358,7 @@
               <circle cx="18" cy="18" r="15" fill="none" stroke="var(--ring-track)" stroke-width="3" />
               <circle id="timerRing" cx="18" cy="18" r="15" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0" class="transition-all duration-700" />
             </svg>
-            <span id="timerText" class="absolute text-[10px] font-bold txt-primary mono">55</span>
+            <span id="timerText" class="absolute text-[10px] font-bold txt-primary mono">80</span>
           </div>
 
           <div class="leading-tight min-w-0">
@@ -367,7 +367,10 @@
               <span class="txt-muted text-[10px] hidden sm:inline">•</span>
               <span id="hudRoomTitle" class="text-[10px] font-medium txt-muted truncate hidden sm:inline">Random Studio</span>
             </div>
-            <div id="wordPromptDisplay" class="text-sm sm:text-base font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</div>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <div id="wordPromptDisplay" class="text-sm sm:text-base font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</div>
+              <span id="hudWordLenBadge" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-extrabold text-blue-400 mono shrink-0">6</span>
+            </div>
           </div>
         </div>
 
@@ -467,8 +470,9 @@
           <div class="flex items-center gap-2 min-w-0">
             <span id="inlineRoundPill" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-bold text-blue-400 shrink-0">R1/3</span>
             <span id="inlineWordDisplay" class="text-xs sm:text-sm font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</span>
+            <span id="inlineWordLenBadge" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-extrabold text-blue-400 mono shrink-0">6</span>
           </div>
-          <span id="inlineTimerPill" class="text-[11px] font-bold text-blue-400 mono shrink-0">55s</span>
+          <span id="inlineTimerPill" class="text-[11px] font-bold text-blue-400 mono shrink-0">80s</span>
         </div>
         <form id="guessForm" class="shrink-0 p-1.5 sm:p-2 border-t border-[var(--glass-border)] flex items-center gap-2">
           <input id="guessInput" type="text" autocomplete="off" placeholder="Type your guess..." class="flex-1 text-xs sm:text-sm card-box rounded-xl px-3 py-2 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -539,8 +543,11 @@
         <div id="mmProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-rose-500 transition-all duration-500" style="width: 25%"></div>
       </div>
       <div class="space-y-2">
+        <button id="mmStartLiveNowBtn" type="button" class="hidden w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs font-bold shadow-md">
+          Start Live Match Now (No AI) →
+        </button>
         <button id="mmFillBotsBtn" type="button" class="hidden w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-md">
-          Play Now (Fill Open Seats with AI) →
+          Practice Solo with AI →
         </button>
         <button id="cancelMatchmakingBtn" type="button" class="w-full py-2.5 rounded-xl card-box txt-secondary hover:txt-primary text-xs font-bold">
           Cancel Search
@@ -580,9 +587,9 @@
           <div>
             <label for="privateTimeSelect" class="block font-semibold txt-secondary mb-1">Draw Time</label>
             <select id="privateTimeSelect" class="w-full card-box rounded-xl px-3 py-2.5 txt-primary font-semibold focus:outline-none">
-              <option value="45" class="text-slate-900">45 Seconds</option>
-              <option value="60" selected class="text-slate-900">60 Seconds</option>
-              <option value="80" class="text-slate-900">80 Seconds</option>
+              <option value="60" class="text-slate-900">60 Seconds</option>
+              <option value="80" selected class="text-slate-900">80 Seconds</option>
+              <option value="100" class="text-slate-900">100 Seconds</option>
             </select>
           </div>
         </div>
@@ -632,7 +639,7 @@
       <!-- Connected Players -->
       <div class="flex-1 overflow-y-auto space-y-2 min-h-[140px]">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold txt-secondary">Connected Players (<span id="roomConnectedCount">1</span>/8)</span>
+          <span class="text-xs font-bold txt-secondary">Connected Players (<span id="roomConnectedCount">1</span>/10)</span>
           <div class="flex items-center gap-2">
             <span id="roomLiveStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold">● Connecting...</span>
             <button id="roomInviteFriendsBtn" type="button" class="text-[11px] font-bold text-blue-400 hover:underline">+ Friends</button>
@@ -1137,7 +1144,7 @@
       let privateRoomState = {
         name: 'My Looma Room',
         rounds: 3,
-        duration: 60,
+        duration: 80,
         customWords: [],
         connectedPeers: [] // real connected players: [{ id, name, sigil, level, isHost }]
       };
@@ -1148,7 +1155,14 @@
       let sb = null;
       try {
         if (window.supabase && window.supabase.createClient) {
-          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: false,
+              storageKey: 'looma_sb_auth_v1'
+            }
+          });
         }
       } catch (_) {}
 
@@ -1179,7 +1193,9 @@
             const foundVibe = TOPIC_VIBES.find(v => v.id === saved.topicVibeId);
             if (foundVibe) selectedTopicVibe = foundVibe;
           }
-          if (typeof saved.name === 'string' && saved.name.trim()) {
+          if (typeof saved.verifiedHandle === 'string' && saved.verifiedHandle.trim()) {
+            document.getElementById('playerNameInput').value = saved.verifiedHandle;
+          } else if (typeof saved.name === 'string' && saved.name.trim()) {
             document.getElementById('playerNameInput').value = saved.name;
           }
         }
@@ -1190,7 +1206,7 @@
       let activeWordBank = buildWordBank([]);
       let shuffledDeck = [];
       let totalRounds = 3;
-      let turnDuration = 55;
+      let turnDuration = 80;
       let activeRoomTitle = 'Starlight Drift';
       let players = [];
       let mutedPlayerIds = new Set();
@@ -1198,7 +1214,7 @@
       let currentRound = 1;
       let drawerIndex = 0;
       let activeWordObj = null;
-      let timerSeconds = 55;
+      let timerSeconds = 80;
       let turnTimer = null;
       let wordPickerTimer = null;
       let discoveryTimer = null;
@@ -1356,6 +1372,7 @@
         try {
           localStorage.setItem('looma_live_profile_v2', JSON.stringify({
             name: playerNameInput.value.trim() || 'Player',
+            verifiedHandle: verifiedCloudHandle || playerNameInput.value.trim() || '',
             level: userLevel,
             xp: userXp,
             dark: isDark,
@@ -1491,8 +1508,9 @@
             // Load existing cloud profile or create one
             const { data: prof } = await sb.from('profiles').select('*').eq('id', sbUserId).maybeSingle();
             if (prof) {
-              if (prof.username && (playerNameInput.value === 'Player' || !playerNameInput.value.trim())) {
+              if (prof.username) {
                 playerNameInput.value = prof.username;
+                verifiedCloudHandle = prof.username;
               }
               if (typeof prof.level === 'number' && prof.level > userLevel) userLevel = prof.level;
               if (typeof prof.xp === 'number' && prof.level >= userLevel) userXp = prof.xp;
@@ -1782,7 +1800,7 @@
         lastMatchConfig = {
           roomName: cfg.roomName || null,
           rounds: cfg.rounds || 3,
-          turnDuration: cfg.turnDuration || 55,
+          turnDuration: cfg.turnDuration || 80,
           friendNames: Array.isArray(cfg.friendNames) ? cfg.friendNames.slice() : null,
           customWords: Array.isArray(cfg.customWords) ? cfg.customWords.slice() : [],
           topicVibeId: cfg.topicVibeId || selectedTopicVibe.id
@@ -1791,7 +1809,7 @@
         saveProfile();
 
         totalRounds = cfg.rounds || 3;
-        turnDuration = cfg.turnDuration || 55;
+        turnDuration = cfg.turnDuration || 80;
         const activeTopic = TOPIC_VIBES.find(v => v.id === (cfg.topicVibeId || selectedTopicVibe.id)) || TOPIC_VIBES[0];
         activeRoomTitle = cfg.roomName || (activeTopic.deck ? activeTopic.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)]);
         activeWordBank = buildWordBank(cfg.customWords || [], activeTopic.id);
@@ -1806,7 +1824,7 @@
         ];
 
         const otherSigils = SIGILS.filter(s => s.id !== selectedSigil.id);
-        peerNames.slice(0, 7).forEach((nm, idx) => {
+        peerNames.slice(0, 9).forEach((nm, idx) => {
           players.push({
             id: 'p_' + (idx + 1),
             name: nm,
@@ -2003,6 +2021,11 @@
         }
       }
 
+      function formatWordLength(word) {
+        const parts = String(word || '').trim().split(/\s+/).filter(Boolean).map(w => w.length);
+        return parts.length ? parts.join(', ') : '0';
+      }
+
       function updateWordDisplay() {
         if (!activeWordObj) return;
         let text = '';
@@ -2014,8 +2037,13 @@
             return revealedIndices.has(idx) ? ch : '_';
           }).join(' ');
         }
+        const lenLabel = formatWordLength(activeWordObj.word);
         wordPromptDisplay.textContent = text;
         inlineWordDisplay.textContent = text;
+        const hudLen = document.getElementById('hudWordLenBadge');
+        const inlineLen = document.getElementById('inlineWordLenBadge');
+        if (hudLen) hudLen.textContent = lenLabel + 'L';
+        if (inlineLen) inlineLen.textContent = lenLabel + 'L';
       }
 
       function revealOneLetterHint() {
@@ -2659,7 +2687,7 @@
 
         const totalInSquad = 1 + squadMembers.length;
         document.getElementById('squadMatchBtnLabel').textContent =
-          totalInSquad === 4 ? 'Launch 4/4 Squad Match' : 'Start Squad Matchmaking (' + totalInSquad + '/4)';
+          'Open Friends Lobby (' + totalInSquad + ' Ready · Min 2, No AI)';
       }
 
       function openFriendsModal(context) {
@@ -3035,7 +3063,7 @@
         if (!roomLobbyModal.classList.contains('hidden')) renderRoomLobby();
         if (!matchmakingModal.classList.contains('hidden')) {
           renderLiveMatchmakingQueue(present);
-          if (mpMode === 'host' && present.length >= 4) {
+          if (mpMode === 'host' && present.length >= 10) {
             setTimeout(() => launchLiveMultiplayerMatchFromHost(false), 600);
           }
         }
@@ -3296,7 +3324,7 @@
         clearAllTimers();
         saveProfile();
         totalRounds = privateRoomState.rounds || 3;
-        turnDuration = privateRoomState.duration || 60;
+        turnDuration = privateRoomState.duration || 80;
         const activeTopic = TOPIC_VIBES.find(v => v.id === selectedTopicVibe.id) || TOPIC_VIBES[0];
         activeRoomTitle = privateRoomState.name || (activeTopic.deck ? activeTopic.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)]);
         activeWordBank = buildWordBank(privateRoomState.customWords || [], activeTopic.id);
@@ -3370,7 +3398,8 @@
           shown.push({ name: myName, sigil: selectedSigil, tag: 'You' });
         }
 
-        for (let i = 0; i < 4; i++) {
+        const slotCount = Math.max(4, Math.min(10, shown.length + 1));
+        for (let i = 0; i < Math.min(slotCount, 8); i++) {
           const p = shown[i];
           const card = document.createElement('div');
           if (p) {
@@ -3383,29 +3412,45 @@
             card.className = 'rounded-2xl subtle-box p-2 flex flex-col items-center justify-center gap-1 opacity-60';
             card.innerHTML =
               '<div class="w-9 h-9 rounded-full border-2 border-dashed border-blue-400/50 flex items-center justify-center text-xs txt-muted">?</div>' +
-              '<div class="text-[10px] font-semibold txt-muted">Waiting</div>';
+              '<div class="text-[10px] font-semibold txt-muted">Open</div>';
           }
           grid.appendChild(card);
         }
 
         const count = shown.length;
-        document.getElementById('mmProgressBar').style.width = Math.min(100, (count / 4) * 100) + '%';
-        document.getElementById('mmStatusTitle').textContent = count >= 4
-          ? 'Match Found! (4/4 Live)'
-          : 'Global Matchmaking (' + count + '/4)...';
+        const startLiveBtn = document.getElementById('mmStartLiveNowBtn');
+        const fillBotsBtn = document.getElementById('mmFillBotsBtn');
+        document.getElementById('mmProgressBar').style.width = Math.min(100, (count / 2) * 50) + '%';
+        document.getElementById('mmStatusTitle').textContent = count >= 2
+          ? count + ' Live Players Ready (2–10 Max)'
+          : 'Waiting for Players (' + count + '/2 min · 10 max)...';
+
+        if (startLiveBtn) {
+          if (count >= 2 && mpMode === 'host') {
+            startLiveBtn.classList.remove('hidden');
+            startLiveBtn.textContent = 'Start Live Match (' + count + ' Players · No AI) →';
+            if (fillBotsBtn) fillBotsBtn.classList.add('hidden');
+          } else {
+            startLiveBtn.classList.add('hidden');
+          }
+        }
       }
 
-      async function startFourPlayerMatchmaking(teammates) {
+      let isFriendsNoAiMode = false;
+
+      async function startFourPlayerMatchmaking(teammates, noAiOnly) {
         cancelMatchmaking();
-        const lockedPeers = (teammates || []).slice(0, 3);
+        isFriendsNoAiMode = Boolean(noAiOnly);
+        const lockedPeers = (teammates || []).slice(0, 9);
         privateRoomState.name = selectedTopicVibe.deck ? selectedTopicVibe.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
         privateRoomState.rounds = 3;
-        privateRoomState.duration = 55;
+        privateRoomState.duration = 80;
         privateRoomState.customWords = [];
 
-        document.getElementById('mmModeBadge').textContent = lockedPeers.length > 0 ? 'Global Squad 4P Queue' : 'Global Random 4P Queue';
-        document.getElementById('mmStatusSub').textContent = 'AI Vibe: ' + selectedTopicVibe.badge + ' · Searching global Supabase rooms...';
+        document.getElementById('mmModeBadge').textContent = isFriendsNoAiMode ? 'Friends Match (No AI · 2–10P)' : 'Global Quick Match (2–10P · 80s)';
+        document.getElementById('mmStatusSub').textContent = 'Vibe: ' + selectedTopicVibe.badge + ' · 80s per turn · Min 2, Max 10 players';
         document.getElementById('mmFillBotsBtn').classList.add('hidden');
+        document.getElementById('mmStartLiveNowBtn').classList.add('hidden');
         matchmakingModal.classList.remove('hidden');
         SFX.select();
         renderLiveMatchmakingQueue();
@@ -3429,7 +3474,7 @@
             if (openRooms && openRooms.length) {
               for (const r of openRooms) {
                 const { count } = await sb.from('room_players').select('*', { count: 'exact', head: true }).eq('room_code', r.code);
-                if ((count || 0) < 4) {
+                if ((count || 0) < 10) {
                   targetCode = r.code;
                   hostingNew = false;
                   break;
@@ -3446,9 +3491,9 @@
                 host_id: sbUserId,
                 topic_vibe: selectedTopicVibe.id,
                 is_public: true,
-                max_players: 4,
+                max_players: 10,
                 rounds: 3,
-                turn_duration: 55,
+                turn_duration: 80,
                 status: 'waiting'
               });
             }
@@ -3460,11 +3505,12 @@
         await connectSupabaseRoomChannel(targetCode, hostingNew);
 
         const fillHintTimer = setTimeout(() => {
-          if (!matchmakingModal.classList.contains('hidden') && mpMode !== 'client') {
-            document.getElementById('mmStatusSub').textContent = 'Waiting for global players · Or fill open seats with AI to start now';
+          const liveCount = privateRoomState.connectedPeers.length || 1;
+          if (!matchmakingModal.classList.contains('hidden') && mpMode !== 'client' && !isFriendsNoAiMode && liveCount < 2) {
+            document.getElementById('mmStatusSub').textContent = 'Waiting for players (min 2) · Or practice solo with AI';
             document.getElementById('mmFillBotsBtn').classList.remove('hidden');
           }
-        }, 5000);
+        }, 6000);
         matchmakingTimers.push(fillHintTimer);
       }
 
@@ -3482,7 +3528,7 @@
               if (roomRow) {
                 privateRoomState.name = roomRow.name || 'Private Room';
                 privateRoomState.rounds = roomRow.rounds || 3;
-                privateRoomState.duration = roomRow.turn_duration || 60;
+                privateRoomState.duration = roomRow.turn_duration || 80;
               }
               await sb.from('room_players').upsert({ room_code: roomCode, user_id: sbUserId, score: 0 }, { onConflict: 'room_code,user_id' });
             } else {
@@ -3492,7 +3538,7 @@
                 host_id: sbUserId,
                 topic_vibe: selectedTopicVibe.id,
                 is_public: false,
-                max_players: 8,
+                max_players: 10,
                 rounds: privateRoomState.rounds,
                 turn_duration: privateRoomState.duration,
                 status: 'waiting'
@@ -3556,7 +3602,7 @@
           startBtn.textContent = 'Start Live Match (' + total + ' Players Connected) →';
         } else {
           startBtn.disabled = true;
-          startBtn.textContent = 'Share link & wait for friends to join (1/2+)';
+          startBtn.textContent = 'Share link — need 2 to 10 players (No AI)';
         }
       }
 
@@ -3565,8 +3611,19 @@
       document.getElementById('modeTabSquad').addEventListener('click', () => { SFX.tap(); setLobbyMode('squad'); });
       document.getElementById('modeTabRoom').addEventListener('click', () => { SFX.tap(); setLobbyMode('room'); });
 
-      document.getElementById('startRandomMatchBtn').addEventListener('click', () => startFourPlayerMatchmaking([]));
-      document.getElementById('startSquadMatchBtn').addEventListener('click', () => startFourPlayerMatchmaking(squadMembers));
+      document.getElementById('startRandomMatchBtn').addEventListener('click', () => startFourPlayerMatchmaking([], false));
+      document.getElementById('startSquadMatchBtn').addEventListener('click', () => {
+        // Friends matchmaking with ZERO AI bots (min 2, max 10 real players)
+        privateRoomState.name = (playerNameInput.value.trim() || 'Friends') + '’s Squad';
+        privateRoomState.rounds = 3;
+        privateRoomState.duration = 80;
+        privateRoomState.customWords = [];
+        openPrivateRoomLobby(null, false);
+      });
+      document.getElementById('mmStartLiveNowBtn').addEventListener('click', () => {
+        SFX.select();
+        launchLiveMultiplayerMatchFromHost(false);
+      });
       document.getElementById('squadInviteFriendsBtn').addEventListener('click', () => openFriendsModal('squad'));
       document.getElementById('cancelMatchmakingBtn').addEventListener('click', () => { SFX.tap(); cancelMatchmaking(); });
 
@@ -3779,7 +3836,7 @@
           launchLiveMultiplayerMatchFromHost(true);
         } else {
           mpCleanup();
-          startMatch({ rounds: 3, turnDuration: 55, topicVibeId: selectedTopicVibe.id });
+          startMatch({ rounds: 3, turnDuration: 80, topicVibeId: selectedTopicVibe.id });
         }
       });
 
