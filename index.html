@@ -201,6 +201,9 @@
         <button id="lobbySoundBtn" type="button" title="Toggle Sound Effects" aria-label="Toggle sound" class="w-9 h-9 rounded-xl card-box flex items-center justify-center text-blue-400 transition-colors">
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
+        <button id="lobbyFullscreenBtn" type="button" title="Toggle Full Screen" aria-label="Toggle full screen" class="w-9 h-9 rounded-xl card-box flex items-center justify-center txt-secondary hover:text-blue-400 transition-colors">
+          <i data-lucide="maximize" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
 
@@ -249,14 +252,7 @@
           <div id="sigilPicker" class="grid grid-cols-6 gap-2"></div>
         </div>
 
-        <!-- AI Topic Vibe Selector -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-semibold txt-secondary">Tell AI Your Match Vibe</span>
-            <span id="topicVibeBadge" class="text-[11px] font-semibold text-blue-400">🎲 Random Mix</span>
-          </div>
-          <div id="topicVibePicker" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-        </div>
+
       </div>
 
       <!-- 3-Way Play Mode Selector -->
@@ -283,7 +279,7 @@
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
               <span class="font-semibold txt-primary">Quick Match · 2–10P</span>
             </div>
-            <span id="randomModeVibeSummary" class="text-[11px] txt-muted font-medium">3 Rounds · Random</span>
+            <span id="randomModeVibeSummary" class="text-[11px] txt-muted font-medium">3 Rounds · 80s</span>
           </div>
           <button id="startRandomMatchBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -389,6 +385,9 @@
           </button>
           <button id="gameSoundBtn" type="button" title="Toggle Sound" class="w-8 h-8 rounded-xl card-box flex items-center justify-center text-blue-400 transition-colors">
             <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="gameFullscreenBtn" type="button" title="Toggle Full Screen" aria-label="Toggle full screen" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-secondary hover:text-blue-400 transition-colors">
+            <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
           </button>
           <button id="backToLobbyBtn" type="button" title="Leave Match" class="inline-flex items-center gap-1 px-2.5 h-8 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/25 text-[11px] font-bold transition-colors">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -718,7 +717,7 @@
       </div>
       <div>
         <h3 id="modalWordTitle" class="text-2xl font-extrabold txt-primary">Aurora</h3>
-        <p id="modalDeckSub" class="text-xs font-semibold txt-muted mt-0.5">Space &amp; Cosmos</p>
+        <p id="modalDeckSub" class="hidden"></p>
       </div>
       <p id="modalFactBody" class="text-sm leading-relaxed txt-secondary card-box rounded-2xl p-4"></p>
       <div class="space-y-2">
@@ -1064,31 +1063,259 @@
         ['Courier', 'Services', 'Global express couriers use hub-and-spoke overnight air networks so a parcel can cross continents in under 48 hours.', ['parcel']],
         ['Air Traffic', 'Services', 'Air traffic controllers coordinate thousands of simultaneous flights using radar, transponders, and strict altitude separation.', ['atc']],
         ['Public Library', 'Services', 'Public libraries are among the oldest community sharing services—offering free books, Wi-Fi, and learning spaces to everyone.', ['library']],
-        ['Ambulance', 'Services', 'Modern ambulances function as mobile intensive care units equipped with telemetry that alerts hospital ERs before arrival.', ['rescue']]
+        ['Ambulance', 'Services', 'Modern ambulances function as mobile intensive care units equipped with telemetry that alerts hospital ERs before arrival.', ['rescue']],
+        ['Pizza', 'Mix', 'Neapolitan pizza traces back to 18th-century Naples, where flatbreads with tomatoes fed busy dockworkers.', ['pie']],
+        ['Burger', 'Mix', 'The modern hamburger rose to fame in early 1900s American diners and fairs.', ['cheeseburger', 'hamburger']],
+        ['Sushi', 'Mix', 'Sushi originally began in Southeast Asia as a method of preserving fish in fermented rice.', ['maki', 'nigiri']],
+        ['Taco', 'Mix', 'Street tacos in Mexico traditionally use soft corn tortillas folded around savory fillings.', ['tacos']],
+        ['Ice Cream', 'Mix', 'Early frozen desserts date back to ancient China and Persia using snow mixed with fruit syrups.', ['gelato', 'cone']],
+        ['Donut', 'Mix', 'The hole in the center of a donut helps the dough fry evenly without leaving a raw middle.', ['doughnut']],
+        ['Popcorn', 'Mix', 'Popcorn pops when trapped water inside the kernel turns to steam and bursts the hard hull.', []],
+        ['Samosa', 'Mix', 'Crispy triangular samosas traveled along medieval trade routes from Central Asia to become an Indian favorite.', []],
+        ['Chai', 'Mix', 'Masala chai blends black tea with warm spices like cardamom, ginger, cloves, and cinnamon.', ['tea', 'masala chai']],
+        ['Dosa', 'Mix', 'A crispy South Indian dosa is made from a fermented batter of rice and black lentils.', ['masala dosa']],
+        ['Biryani', 'Mix', 'Biryani layers fragrant basmati rice with slow-cooked spices in a sealed pot.', []],
+        ['Watermelon', 'Mix', 'Watermelons are about 92% water and belong to the same botanical family as cucumbers.', ['melon']],
+        ['Pineapple', 'Mix', 'A pineapple is actually a cluster of dozens of individual berries fused together around a core.', []],
+        ['Avocado', 'Mix', 'Avocados are single-seeded berries that only ripen after they are picked from the tree.', []],
+        ['Croissant', 'Mix', 'Flaky croissants get their crisp layers from folding butter into dough dozens of times.', []],
+        ['Cupcake', 'Mix', 'Cupcakes got their name in the 1800s from being baked in small pottery cups.', ['muffin']],
+        ['Pretzel', 'Mix', 'Twisted pretzels have been baked in Europe for over a thousand years.', []],
+        ['Noodles', 'Mix', 'Archaeologists in China found a 4,000-year-old bowl of preserved millet noodles.', ['ramen', 'spaghetti']],
+        ['Pancake', 'Mix', 'Flatbread pancakes are one of the oldest cooked grain foods found across almost every culture.', ['hotcake']],
+        ['Chocolate', 'Mix', 'Cacao beans were once so prized in Mesoamerica that they were used as currency.', ['cocoa']],
+        ['Lemonade', 'Mix', 'A classic glass of lemonade balances sour citric acid with sweet sugar and cold water.', []],
+        ['Cookie', 'Mix', 'The word cookie comes from the Dutch word koekje, meaning little cake.', ['biscuit']],
+        ['Strawberry', 'Mix', 'Strawberries are the only fruit with seeds growing on the outside—around 200 per berry.', []],
+        ['Banana', 'Mix', 'Bananas curve upward as they grow because they reach toward the sunlight.', []],
+        ['Cheese', 'Mix', 'There are more than 1,800 distinct varieties of cheese crafted around the world.', []],
+        ['Sandwich', 'Mix', 'Sandwiches were popularized in 1762 by the Earl of Sandwich so he could eat while playing cards.', []],
+        ['Lollipop', 'Mix', 'Hard candy on a stick made it easy to enjoy sweets without sticky fingers.', ['candy']],
+        ['Carrot', 'Mix', 'Carrots were originally purple and yellow before Dutch farmers bred the bright orange variety.', []],
+        ['Scissors', 'Mix', 'Pivoted cross-blade scissors were invented by the ancient Romans around 100 CE.', ['shears']],
+        ['Hammer', 'Mix', 'The hammer is one of humanity’s oldest tools, evolving from lashed stone heads over 30,000 years ago.', ['mallet']],
+        ['Key', 'Mix', 'Ancient Egyptian wooden pin-tumbler locks used massive keys over 4,000 years ago.', ['keys']],
+        ['Padlock', 'Mix', 'Portable padlocks protected merchant chests along Roman and Silk Road trade routes.', ['lock']],
+        ['Flashlight', 'Mix', 'Early flashlights were named because weak batteries only let them flash briefly before resting.', ['torch']],
+        ['Clock', 'Mix', 'Mechanical tower clocks first appeared in medieval Europe to ring bells on the hour.', ['wall clock']],
+        ['Glasses', 'Mix', 'Wearable eyeglasses were invented in northern Italy in the late 13th century.', ['spectacles', 'sunglasses']],
+        ['Toothbrush', 'Mix', 'The first bristle toothbrushes were crafted in 15th-century China using bamboo handles.', []],
+        ['Mirror', 'Mix', 'Ancient mirrors were polished bronze or obsidian long before silvered glass was invented.', []],
+        ['Pillow', 'Mix', 'Ancient Mesopotamian and Egyptian pillows were often carved from stone or wood.', ['cushion']],
+        ['Broom', 'Mix', 'Traditional brooms bound sorghum fibers to wooden handles for sweeping floors.', []],
+        ['Ladder', 'Mix', 'Rock paintings in Spain depict humans climbing woven grass ladders 10,000 years ago to gather honey.', []],
+        ['Bucket', 'Mix', 'Simple wooden and metal buckets have carried water for households and farms for millennia.', ['pail']],
+        ['Envelope', 'Mix', 'Before paper envelopes, ancient Babylonians sealed clay tablets inside hollow clay shells.', ['letter', 'mail']],
+        ['Pencil', 'Mix', 'Despite the name pencil lead, the core has always been made of graphite mixed with clay.', []],
+        ['Stapler', 'Mix', 'One of the earliest staplers was handmade for King Louis XV of France with royal insignia on each staple.', []],
+        ['Paperclip', 'Mix', 'The classic Gem paperclip design from the 1890s has barely changed in over a century.', []],
+        ['Alarm Clock', 'Mix', 'Levi Hutchins built an early mechanical alarm clock in 1787 that could only ring at 4:00 AM.', []],
+        ['Frying Pan', 'Mix', 'Cast-iron skillets retain heat evenly and can last for generations when seasoned properly.', ['pan', 'skillet']],
+        ['Spoon', 'Mix', 'Early spoons were carved from seashells, animal horn, and wood across ancient civilizations.', []],
+        ['Fork', 'Mix', 'Table forks took centuries to catch on in Europe after arriving from the Byzantine Empire.', []],
+        ['Wallet', 'Mix', 'Flat folding wallets appeared shortly after paper currency was introduced in the 1600s.', ['purse']],
+        ['Perfume', 'Mix', 'Ancient Egyptians crafted fragrant oils and perfumes over 4,000 years ago.', []],
+        ['Soap', 'Mix', 'Soap molecules grab both grease and water, lifting dirt cleanly off skin.', []],
+        ['Wrench', 'Mix', 'Adjustable wrenches let mechanics tighten dozens of bolt sizes with a single tool.', ['spanner']],
+        ['Screwdriver', 'Mix', 'The cross-shaped Phillips screwdriver was designed in the 1930s for faster factory assembly lines.', []],
+        ['Bell', 'Mix', 'Bronze bells are cast in precise curved profiles so their overtones ring in harmony.', []],
+        ['Dice', 'Mix', 'On a standard six-sided die, opposite faces always add up to seven.', ['die']],
+        ['Domino', 'Mix', 'A single falling domino can knock over another domino 1.5 times its own size.', ['dominoes']],
+        ['Treasure Chest', 'Mix', 'Heavy iron-banded chests protected gold and maps aboard 17th-century sailing ships.', ['chest']],
+        ['Elephant', 'Mix', 'An elephant’s trunk contains over 40,000 muscles—more than the entire human body.', []],
+        ['Giraffe', 'Mix', 'Despite their towering necks, giraffes have the exact same seven neck vertebrae as humans.', []],
+        ['Kangaroo', 'Mix', 'Kangaroos cannot easily walk backward because of their muscular tails and large feet.', []],
+        ['Dolphin', 'Mix', 'Dolphins use unique signature whistles that work like names to call each other underwater.', []],
+        ['Shark', 'Mix', 'Sharks have skeletons made entirely of flexible cartilage rather than bone.', []],
+        ['Peacock', 'Mix', 'A peacock’s iridescent tail feathers shimmer using microscopic crystal structures that bend light.', []],
+        ['Eagle', 'Mix', 'Eagles can spot a small rabbit moving on the ground from more than three kilometers away.', ['hawk']],
+        ['Parrot', 'Mix', 'Parrots mimic human speech using a specialized vocal organ called a syrinx.', []],
+        ['Honeybee', 'Mix', 'Honeybees perform a figure-eight waggle dance to tell hive mates the exact direction of nectar.', ['bee']],
+        ['Spider', 'Mix', 'Pound for pound, spider dragline silk is stronger than steel and stretches without snapping.', []],
+        ['Snail', 'Mix', 'A garden snail glides over rough surfaces on a wave of muscle contractions and protective mucus.', []],
+        ['Turtle', 'Mix', 'A turtle’s shell is fused directly to its spine and ribs, so it can never crawl out of it.', ['tortoise']],
+        ['Crocodile', 'Mix', 'Crocodiles have existed largely unchanged for over 80 million years alongside dinosaurs.', ['alligator']],
+        ['Frog', 'Mix', 'Frogs absorb water directly through their skin instead of drinking with their mouths.', ['toad']],
+        ['Tiger', 'Mix', 'No two tigers share the same stripe pattern—their stripes are as unique as human fingerprints.', []],
+        ['Lion', 'Mix', 'A lion’s roar can carry across the savanna for up to eight kilometers.', []],
+        ['Zebra', 'Mix', 'Scientists believe zebra stripes help confuse biting flies and break up outlines in a herd.', []],
+        ['Camel', 'Mix', 'A camel’s hump stores energy-rich fat rather than liquid water.', []],
+        ['Horse', 'Mix', 'Horses can sleep standing up thanks to a natural stay apparatus that locks their leg joints.', []],
+        ['Cat', 'Mix', 'Domestic cats can rotate their ears 180 degrees to pinpoint faint sounds.', ['kitten']],
+        ['Dog', 'Mix', 'A dog’s nose has up to 300 million scent receptors compared to about 6 million in humans.', ['puppy']],
+        ['Rabbit', 'Mix', 'Rabbits have nearly 360-degree vision to watch for predators from every angle.', ['bunny']],
+        ['Squirrel', 'Mix', 'Squirrels bury thousands of nuts each autumn and accidentally plant countless trees they forget.', []],
+        ['Bat', 'Mix', 'Bats are the only mammals capable of true sustained flight.', []],
+        ['Crab', 'Mix', 'Most crabs walk sideways because their leg joints bend outward rather than forward.', []],
+        ['Starfish', 'Mix', 'Sea stars have no brain or blood—they pump seawater through their bodies to move.', ['sea star']],
+        ['Seahorse', 'Mix', 'In seahorses, it is the male who carries the fertilized eggs in a pouch until they hatch.', []],
+        ['Dinosaur', 'Mix', 'Modern birds are living descendants of small feathered theropod dinosaurs.', ['t-rex', 'dino']],
+        ['Dragon', 'Mix', 'Dragons appear in myths worldwide—from wise rain-bringing serpents in Asia to winged beasts in Europe.', []],
+        ['Unicorn', 'Mix', 'Medieval tales of unicorn horns were often inspired by the spiraled tusks of Arctic narwhals.', []],
+        ['Motorcycle', 'Mix', 'The first gas-powered motorcycle was built in Germany in 1885 with a wooden frame.', ['motorbike']],
+        ['Airplane', 'Mix', 'Curved airplane wings generate lift by creating faster airflow and lower pressure above the wing.', ['plane', 'jet']],
+        ['Helicopter', 'Mix', 'Helicopters can hover, fly sideways, and land vertically because their spinning blades act like wings.', ['chopper']],
+        ['Skateboard', 'Mix', 'Skateboarding began in 1950s California when surfers attached roller-skate wheels to wooden planks.', []],
+        ['Tractor', 'Mix', 'Huge treaded rear tires give farm tractors massive grip across soft soil.', []],
+        ['Fire Truck', 'Mix', 'Modern aerial fire trucks can extend hydraulic ladders more than 30 meters into the sky.', ['firetruck']],
+        ['School Bus', 'Mix', 'School buses are painted bright yellow-orange because it is the easiest color to spot in dim dawn light.', ['bus']],
+        ['Taxi', 'Mix', 'Yellow cabs became iconic after a study suggested yellow stood out fastest in crowded city traffic.', ['cab']],
+        ['Auto Rickshaw', 'Mix', 'Three-wheeled auto rickshaws zip through narrow streets across South Asia as nimble city transport.', ['rickshaw', 'tuk tuk']],
+        ['Scooter', 'Mix', 'Step-through motor scooters became a symbol of urban mobility in post-war Europe and Asia.', []],
+        ['Canoe', 'Mix', 'Lightweight birch-bark canoes were engineered by Indigenous peoples for gliding across lakes and rivers.', ['kayak']],
+        ['Pirate Ship', 'Mix', 'Tall-masted galleons used rows of square sails to cross open oceans.', ['ship']],
+        ['Cricket', 'Mix', 'A cricket ball is stitched from cork and leather and can be bowled at speeds over 150 km/h.', []],
+        ['Football', 'Mix', 'Football (soccer) is played by more than 250 million people across over 200 countries.', ['soccer']],
+        ['Basketball', 'Mix', 'James Naismith invented basketball in 1891 using two peach baskets nailed to a gym balcony.', []],
+        ['Tennis', 'Mix', 'Tennis balls were switched from white to bright optic yellow in 1972 so TV viewers could track them.', []],
+        ['Badminton', 'Mix', 'A smashed badminton shuttlecock is the fastest projectile in racket sports, exceeding 490 km/h.', ['shuttlecock']],
+        ['Bowling', 'Mix', 'Ancient Egyptian tombs contained stone balls and pins resembling an early form of bowling.', []],
+        ['Archery', 'Mix', 'Bows and arrows have been crafted for over 20,000 years and remain an Olympic precision sport.', ['bow and arrow']],
+        ['Boxing', 'Mix', 'Padded boxing gloves were introduced in the 1860s to protect fighters’ hands during bouts.', ['boxing glove']],
+        ['Surfing', 'Mix', 'Wave riding was a revered cultural tradition in ancient Polynesia long before spreading globally.', ['surfboard']],
+        ['Skiing', 'Mix', 'Ancient wooden skis over 5,000 years old have been preserved in Scandinavian bogs.', []],
+        ['Golf', 'Mix', 'Dimples on a golf ball reduce air drag and help it fly nearly twice as far as a smooth ball.', []],
+        ['Baseball', 'Mix', 'A standard baseball is hand-stitched with exactly 108 double stitches of red thread.', []],
+        ['Table Tennis', 'Mix', 'Table tennis started in Victorian Britain as an indoor parlor version of lawn tennis.', ['ping pong']],
+        ['Skate', 'Mix', 'Ice skates glide smoothly on a microscopic layer of liquid water created beneath the steel blade.', ['ice skate', 'roller skate']],
+        ['Treadmill', 'Mix', 'Early treadmills in the 1800s were giant human-powered wheels used to grind grain.', []],
+        ['Dumbbell', 'Mix', 'Ancient Greek athletes trained with curved stone weights called halteres.', ['weights']],
+        ['Yoga', 'Mix', 'Yoga originated in ancient India as a holistic practice uniting breath, posture, and focus.', []],
+        ['Piano', 'Mix', 'Piano is short for pianoforte, Italian for soft-loud, because players control volume by touch.', ['keyboard']],
+        ['Drums', 'Mix', 'Drums are among the world’s oldest musical instruments, appearing on every inhabited continent.', ['drum']],
+        ['Trumpet', 'Mix', 'A standard trumpet has about 1.5 meters of brass tubing coiled neatly into a compact horn.', []],
+        ['Saxophone', 'Mix', 'Adolphe Sax invented the saxophone in the 1840s to bridge brass power and woodwind agility.', ['sax']],
+        ['Flute', 'Mix', 'The oldest known musical instrument is a 40,000-year-old flute carved from bird bone.', []],
+        ['Microphone', 'Mix', 'Microphones convert tiny air-pressure sound waves into electrical audio signals.', ['mic']],
+        ['Harmonica', 'Mix', 'A harmonica produces different notes depending on whether you blow air out or draw air in.', []],
+        ['Tabla', 'Mix', 'The Indian tabla pairs a smaller treble drum with a deeper bass drum for intricate rhythmic patterns.', []],
+        ['Lightning', 'Mix', 'A single lightning bolt heats the surrounding air to roughly 30,000°C—five times hotter than the Sun’s surface.', ['thunderbolt']],
+        ['Tornado', 'Mix', 'Tornadoes form inside rotating supercell thunderstorms when warm and cool air currents collide.', ['twister']],
+        ['Snowman', 'Mix', 'Wet packing snow sticks together best for rolling snowmen because a thin film of water freezes crystals together.', []],
+        ['Tent', 'Mix', 'Modern dome tents use flexible curved poles to stand firm against gusty mountain winds.', ['camping']],
+        ['Rose', 'Mix', 'Rose fossils date back 35 million years, and rose petals are edible and rich in vitamin C.', []],
+        ['Palm Tree', 'Mix', 'Flexible fibrous trunks allow coastal palm trees to bend sharply in hurricanes without snapping.', []],
+        ['Pine Tree', 'Mix', 'Evergreen pine trees keep waxy needle leaves year-round to survive freezing winters.', ['christmas tree']],
+        ['Moon', 'Mix', 'The Moon drifts away from Earth by about 3.8 centimeters every year.', ['crescent']],
+        ['Sun', 'Mix', 'Sunlight takes about 8 minutes and 20 seconds to travel 150 million kilometers to Earth.', []],
+        ['Snowflake', 'Mix', 'Every snowflake grows with six-fold symmetry because of the hexagonal shape of ice crystals.', []],
+        ['Leaf', 'Mix', 'Autumn leaves turn gold and crimson when green chlorophyll fades and reveals hidden pigments.', []],
+        ['Acorn', 'Mix', 'Only about one in ten thousand oak acorns ever grows into a mature oak tree.', []],
+        ['Raindrop', 'Mix', 'Falling raindrops are not teardrop-shaped—air resistance flattens them like tiny hamburger buns.', ['rain']],
+        ['Sneaker', 'Mix', 'Rubber-soled sneakers earned their name because they let wearers walk almost silently.', ['shoe', 'shoes']],
+        ['Hat', 'Mix', 'Wide-brimmed hats evolved independently around the world to shield faces from sun and rain.', ['cap']],
+        ['Scarf', 'Mix', 'Roman soldiers wore linen neckcloths to wipe sweat before wool scarves became winter staples.', []],
+        ['Gloves', 'Mix', 'The oldest known gloves were discovered inside King Tutankhamun’s tomb in Egypt.', ['mitten']],
+        ['Sock', 'Mix', 'Ancient Egyptians knitted split-toe socks designed to be worn comfortably with sandals.', ['socks']],
+        ['Jacket', 'Mix', 'Insulated puffer jackets trap pockets of warm air inside quilted baffles.', ['coat', 'hoodie']],
+        ['Necktie', 'Mix', 'Modern neckties trace back to 17th-century Croatian cavalry scarves admired in Paris.', ['tie', 'bowtie']],
+        ['Ring', 'Mix', 'Circular rings have symbolized eternity and commitment across cultures for thousands of years.', []],
+        ['Boots', 'Mix', 'Waterproof rubber Wellington boots were popularized in 19th-century Britain.', ['boot']],
+        ['Chef', 'Mix', 'A traditional tall white chef’s hat (toque) was once said to have pleats for every way to cook an egg.', ['cook']],
+        ['Firefighter', 'Mix', 'Firefighter turnout gear uses heat-resistant fibers that withstand intense radiant heat.', ['fireman']],
+        ['Doctor', 'Mix', 'The stethoscope was invented in 1816 by rolling a sheet of paper into a tube to hear a heartbeat.', ['nurse']],
+        ['Pirate', 'Mix', 'Some historians suggest pirates wore eyepatches to keep one eye dark-adapted for going below deck.', []],
+        ['Wizard', 'Mix', 'Pointed wizard hats became iconic in folklore and fantasy art as symbols of arcane wisdom.', ['magician']],
+        ['Ninja', 'Mix', 'Historical shinobi in feudal Japan relied more on disguise and intelligence than black jumpsuits.', []],
+        ['Knight', 'Mix', 'A full suit of medieval plate armor weighed about 20–25 kg—less than a modern soldier’s pack.', []],
+        ['Alien', 'Mix', 'Scientists search for signs of alien microbes by studying atmospheres of distant exoplanets.', ['ufo']],
+        ['Ghost', 'Mix', 'Folklore about ghosts appears in nearly every human culture throughout recorded history.', ['phantom']],
+        ['Vampire', 'Mix', 'Bram Stoker’s 1897 novel Dracula shaped nearly every modern vampire trope.', []],
+        ['Mermaid', 'Mix', 'Sailors’ tales of mermaids were often sparked by distant glimpses of gentle manatees and dugongs.', []],
+        ['Superhero', 'Mix', 'Capes became a comic-book staple in the 1930s because they showed motion clearly in still drawings.', ['hero']],
+        ['Clown', 'Mix', 'Court jesters in medieval palaces were often the only people allowed to tease the king.', ['jester']],
+        ['Detective', 'Mix', 'Magnifying glasses became the classic detective emblem thanks to Sherlock Holmes illustrations.', []],
+        ['Farmer', 'Mix', 'Agriculture began roughly 12,000 years ago, transforming human history and building the first cities.', []],
+        ['Pilot', 'Mix', 'Commercial airline pilots train regularly in full-motion flight simulators for rare weather scenarios.', []],
+        ['King', 'Mix', 'In chess, the king is the only piece that can never be captured—only trapped in checkmate.', ['queen']],
+        ['Scarecrow', 'Mix', 'Farmers have stood straw-stuffed scarecrows in grain fields since ancient Egypt and Greece.', []],
+        ['Hospital', 'Mix', 'The red cross and crescent symbols are recognized worldwide as emblems of medical aid.', []],
+        ['Stadium', 'Mix', 'The word stadium comes from the ancient Greek stadion, a footrace length of about 185 meters.', ['arena']],
+        ['Cinema', 'Mix', 'The first public projected movie screening took place in Paris in December 1895.', ['theater', 'movie theater']],
+        ['Airport', 'Mix', 'Runway numbers match their compass heading divided by ten—so runway 27 points due west at 270°.', []],
+        ['Beach', 'Mix', 'White tropical beach sand is often made from tiny grains of coral eroded by waves and parrotfish.', ['coast']],
+        ['Desert', 'Mix', 'Antarctica is technically Earth’s largest desert because it receives very little precipitation.', []],
+        ['Forest', 'Mix', 'Trees in a forest share nutrients underground through vast networks of fungal threads.', ['woods', 'jungle']],
+        ['Fountain', 'Mix', 'Ancient Roman fountains ran purely on gravity fed by mountain aqueducts.', []],
+        ['Aquarium', 'Mix', 'Thick acrylic viewing panels in giant aquariums can hold back millions of liters of water.', []],
+        ['Roller Coaster', 'Mix', 'After the first lift hill, most roller coasters run entirely on gravity and momentum.', ['coaster']],
+        ['Circus Tent', 'Mix', 'Big-top circus tents use tensioned cables and tall center poles to span wide open rings.', ['circus']],
+        ['Space Station', 'Mix', 'The International Space Station orbits Earth 16 times a day, giving astronauts 16 sunrises.', ['iss']],
+        ['Sleeping', 'Mix', 'Humans spend roughly one-third of their entire lives asleep, consolidating daily memories.', ['sleep', 'nap']],
+        ['Dancing', 'Mix', 'Moving to rhythm activates motor, auditory, and reward centers of the brain all at once.', ['dance']],
+        ['Swimming', 'Mix', 'Swimming engages nearly every major muscle group while putting minimal stress on joints.', ['swim']],
+        ['Cooking', 'Mix', 'Cooking food with heat made nutrients far easier to digest in early human evolution.', ['baking']],
+        ['Fishing', 'Mix', 'Ancient bone fishhooks over 20,000 years old have been discovered in caves in Okinawa.', ['fishing rod']],
+        ['Painting', 'Mix', 'Prehistoric artists painted vivid animals on cave walls over 40,000 years ago using natural ochre.', ['easel']],
+        ['Reading', 'Mix', 'While reading, your eyes jump in tiny rapid steps called saccades rather than sliding smoothly.', ['book']],
+        ['Singing', 'Mix', 'Singing in a group naturally synchronizes breathing patterns and lowers stress hormones.', ['sing']],
+        ['Camping', 'Mix', 'Sleeping under dark skies without artificial light quickly resets the human circadian clock.', []],
+        ['Birthday Cake', 'Mix', 'Placing glowing candles on birthday cakes became a widespread tradition in 18th-century Germany.', ['cake']],
+        ['Gift Box', 'Mix', 'Wrapping presents in folded cloth or paper has been a sign of respect for centuries.', ['present', 'gift']],
+        ['Traffic Light', 'Mix', 'Red means stop across the world because red light has the longest wavelength and travels farthest in fog.', ['stoplight']],
+        ['Trash Can', 'Mix', 'Color-coded recycling bins help sorting plants recover paper, metal, and glass faster.', ['dustbin', 'bin']],
+        ['Washing Machine', 'Mix', 'Spin cycles remove water from laundry using centrifugal force at over 1,000 rotations per minute.', ['washer']],
+        ['Refrigerator', 'Mix', 'Fridges keep food cool by evaporating refrigerant inside coils to absorb indoor heat.', ['fridge']],
+        ['Television', 'Mix', 'Early mechanical TVs in the 1920s displayed flickering orange images only a few centimeters wide.', ['tv']],
+        ['Laptop', 'Mix', 'The first clamshell-folding laptop computer appeared in 1982 and was even flown aboard the Space Shuttle.', ['computer']],
+        ['Smartphone', 'Mix', 'A modern smartphone holds millions of times more memory than the Apollo 11 moon landing computer.', ['phone', 'mobile']],
+        ['Joystick', 'Mix', 'Gaming joysticks borrowed their design directly from aircraft cockpit control sticks.', ['controller', 'gamepad']],
+        ['Snow Globe', 'Mix', 'Erwin Perzy accidentally invented the snow globe in 1900 while trying to brighten a surgical lamp.', []],
+        ['Origami Crane', 'Mix', 'In Japanese tradition, folding a thousand paper cranes symbolizes hope, healing, and good fortune.', ['origami']],
+        ['Pinata', 'Mix', 'Colorful paper-mache pinatas became a joyful party centerpiece across Mexico and Latin America.', []],
+        ['Slide', 'Mix', 'Curved playground slides balance gravity and friction for a smooth landing.', []],
+        ['Seesaw', 'Mix', 'A playground seesaw is a classic first-class lever pivoting around a central fulcrum.', ['teeter totter']],
+        ['Treasure Map', 'Mix', 'The classic "X marks the spot" map trope was popularized by Robert Louis Stevenson’s Treasure Island.', ['map']],
+        ['Message Bottle', 'Mix', 'Oceanographers still release drift bottles and buoys to study global ocean currents.', ['bottle']],
+        ['Magic Carpet', 'Mix', 'Flying carpets soared into world literature through tales in One Thousand and One Nights.', ['carpet']],
+        ['Time Machine', 'Mix', 'H. G. Wells coined the phrase time machine in his 1895 science-fiction novella.', []],
+        ['Black Hole', 'Mix', 'Near a black hole’s event horizon, gravity is so intense that even light cannot escape.', []],
+        ['Solar System', 'Mix', 'The Sun holds 99.86% of the entire mass of our solar system.', []],
+        ['Paper Airplane', 'Mix', 'The world record for the longest paper airplane flight is more than 88 meters.', ['paper plane']],
+        ['Bubble Tea', 'Mix', 'Chewy tapioca pearl bubble tea was invented in Taiwanese tea shops in the 1980s.', ['boba']],
+        ['Cotton Candy', 'Mix', 'A dentist actually co-invented the electric cotton candy spinning machine in 1897.', ['candy floss']],
+        ['Rubik Cube', 'Mix', 'A standard 3x3 Rubik’s Cube has 43 quintillion possible combinations, yet any state can be solved in 20 moves.', ['cube']],
+        ['Yo-Yo', 'Mix', 'Ancient Greek terracotta discs from 440 BCE depict kids playing with early yo-yos.', ['yoyo']],
+        ['Boomerang', 'Mix', 'Returning boomerangs curve back to the thrower because their angled wings act like tiny spinning propellers.', []],
+        ['Parachute', 'Mix', 'Leonardo da Vinci sketched a pyramid-shaped parachute in his notebooks back in 1485.', []],
+        ['Trampoline', 'Mix', 'The modern spring trampoline was invented in the 1930s by gymnast George Nissen.', []],
+        ['Bunk Bed', 'Mix', 'Space-saving stacked bunk beds were first widely used aboard sailing ships and train sleepers.', ['bed']],
+        ['Sofa', 'Mix', 'The word sofa comes from the Arabic word suffah, referring to a cushioned raised bench.', ['couch']],
+        ['Bathtub', 'Mix', 'Ancient Minoan palaces on Crete featured clay bathtubs with indoor plumbing over 3,500 years ago.', ['tub']],
+        ['Toilet Paper', 'Mix', 'Perforated rolls of toilet paper were patented in the late 1800s—starting the classic over-vs-under debate.', []],
+        ['Toothpaste', 'Mix', 'Ancient Egyptians brushed their teeth with a paste made of crushed rock salt, mint, and iris flowers.', []],
+        ['Hairdryer', 'Mix', 'The first handheld blow dryers appeared in the 1920s and weighed nearly a full kilogram.', ['blow dryer']],
+        ['Sewing Machine', 'Mix', 'Modern lockstitch sewing machines loop two separate threads together so seams do not unravel.', []],
+        ['Typewriter', 'Mix', 'The QWERTY keyboard layout was arranged in the 1870s to prevent mechanical typewriter bars from jamming.', []],
+        ['Megaphone', 'Mix', 'A cone-shaped megaphone focuses sound waves forward so a voice carries much farther.', ['bullhorn']],
+        ['Binoculars', 'Mix', 'Binoculars use internal glass prisms to fold a long optical path into a compact handheld frame.', []],
+        ['Stethoscope', 'Mix', 'Acoustic stethoscopes channel faint heartbeat vibrations through hollow rubber tubes to the ears.', []],
+        ['Thermometer', 'Mix', 'Modern digital thermometers measure temperature using sensors whose electrical resistance shifts with heat.', []],
+        ['Syringe', 'Mix', 'Precision syringes allow doctors to deliver exact micro-doses of medicine safely.', ['injection']],
+        ['Bandage', 'Mix', 'Adhesive bandages were invented in 1920 by Earle Dickson so his wife could dress kitchen cuts one-handed.', ['band-aid']],
+        ['Wheelchair', 'Mix', 'Modern lightweight sports wheelchairs use angled cambered wheels for rapid turning stability.', []],
+        ['Shopping Cart', 'Mix', 'Sylvan Goldman invented the supermarket shopping cart in 1937 by placing baskets on a folding chair frame.', ['trolley']],
+        ['Vending Machine', 'Mix', 'The first known vending machine was designed in 1st-century Alexandria to dispense water for a coin.', []],
+        ['ATM', 'Mix', 'The world’s first automated cash dispenser opened in London in 1967.', []],
+        ['Traffic Cone', 'Mix', 'Bright orange traffic cones were invented in 1940 using flexible rubber so cars would not be damaged.', ['cone']],
+        ['Fire Hydrant', 'Mix', 'In cold climates, dry-barrel fire hydrants keep their water valve buried deep below the frost line.', ['hydrant']],
+        ['Mailbox', 'Mix', 'Raising the little red flag on a rural mailbox signals the postal carrier that outgoing mail is inside.', ['postbox']],
+        ['Streetlamp', 'Mix', 'Cities began switching streetlamps from gas to electric arcs in the late 1870s.', ['lamp post']],
+        ['Stop Sign', 'Mix', 'Stop signs are the only octagonal road signs so drivers recognize them instantly even from behind.', []],
+        ['Zebra Crossing', 'Mix', 'High-contrast white crosswalk stripes were nicknamed zebra crossings when introduced in Britain in 1951.', ['crosswalk']],
+        ['Escalator', 'Mix', 'Escalator steps flatten out smoothly at the top and bottom landings using hidden guide tracks.', []],
+        ['Elevator', 'Mix', 'High-rise elevators use heavy steel counterweights so the motor only lifts the difference in passenger weight.', ['lift']],
+        ['Ceiling Fan', 'Mix', 'Reversing a ceiling fan’s spin direction gently circulates warm air downward in winter.', ['fan']],
+        ['Air Conditioner', 'Mix', 'Willis Carrier invented modern electrical air conditioning in 1902 to control humidity in a printing plant.', ['ac']],
+        ['Microwave', 'Mix', 'Microwave ovens were discovered accidentally in 1945 when a radar beam melted a chocolate bar in an engineer’s pocket.', []],
+        ['Toaster', 'Mix', 'Pop-up toasters use a tiny bimetallic strip or timer latch that releases the spring when bread browns.', []],
+        ['Blender', 'Mix', 'High-speed blender blades spin at over 20,000 RPM to turn frozen fruit into smooth shakes.', ['mixer']]
       ];
 
-      const TOPIC_VIBES = [
-        { id: 'random', label: 'Random', icon: '🎲', deck: null, badge: '🎲 Random Mix' },
-        { id: 'space', label: 'Space', icon: '🌌', deck: 'Space & Cosmos', badge: '🌌 Space & Cosmos' },
-        { id: 'geography', label: 'Geography', icon: '🌍', deck: 'Geography', badge: '🌍 Geography' },
-        { id: 'politics', label: 'Politics', icon: '🏛️', deck: 'Politics & Civics', badge: '🏛️ Politics & Civics' },
-        { id: 'brands', label: 'Brands', icon: '🏷️', deck: 'Brands', badge: '🏷️ Brands' },
-        { id: 'products', label: 'Products', icon: '📦', deck: 'Products', badge: '📦 Products' },
-        { id: 'services', label: 'Services', icon: '🛠️', deck: 'Services', badge: '🛠️ Services' },
-        { id: 'technology', label: 'Technology', icon: '💻', deck: 'Tech & Science', badge: '💻 Technology' },
-        { id: 'nature', label: 'Nature', icon: '🌿', deck: 'Nature & Zen', badge: '🌿 Nature & Zen' },
-        { id: 'animals', label: 'Animals', icon: '🐾', deck: 'Animals & Creatures', badge: '🐾 Animals' }
-      ];
-
-      function buildWordBank(customList, topicId) {
-        const chosenTopic = TOPIC_VIBES.find(v => v.id === topicId) || TOPIC_VIBES[0];
-        const filteredRaw = chosenTopic.deck
-          ? RAW_WORDS.filter(item => item[1] === chosenTopic.deck)
-          : RAW_WORDS;
-        const sourceRaw = filteredRaw.length >= 3 ? filteredRaw : RAW_WORDS;
-        const list = sourceRaw.map(([word, deck, fact, aliases]) => ({
+      function buildWordBank(customList) {
+        const list = RAW_WORDS.map(([word, deck, fact, aliases]) => ({
           word,
-          deck,
+          deck: '',
           fact,
           aliases: aliases || [],
           art: SIGNATURE_ART[word] || DECK_FALLBACK_ART[deck] || DECK_FALLBACK_ART['Art & Culture']
@@ -1138,7 +1365,6 @@
       let activeFriendsTab = 'friends'; // 'friends' | 'requests'
       let friendsModalContext = 'squad'; // 'squad' | 'room'
       let selectedSigil = SIGILS[0];
-      let selectedTopicVibe = TOPIC_VIBES[0];
       let roomCode = 'LOOMA-' + Math.random().toString(36).slice(2, 6).toUpperCase();
       let matchmakingTimers = [];
       let privateRoomState = {
@@ -1189,10 +1415,7 @@
             const found = SIGILS.find(x => x.id === saved.sigilId);
             if (found) selectedSigil = found;
           }
-          if (saved.topicVibeId) {
-            const foundVibe = TOPIC_VIBES.find(v => v.id === saved.topicVibeId);
-            if (foundVibe) selectedTopicVibe = foundVibe;
-          }
+
           if (typeof saved.verifiedHandle === 'string' && saved.verifiedHandle.trim()) {
             document.getElementById('playerNameInput').value = saved.verifiedHandle;
           } else if (typeof saved.name === 'string' && saved.name.trim()) {
@@ -1377,7 +1600,6 @@
             xp: userXp,
             dark: isDark,
             sigilId: selectedSigil.id,
-            topicVibeId: selectedTopicVibe.id,
             friends: friendsList,
             incomingRequests: incomingRequests,
             sentRequests: sentRequests
@@ -1638,34 +1860,7 @@
         });
       }
 
-      // ==================== AI TOPIC VIBE PICKER ====================
-      function renderTopicVibePicker() {
-        const container = document.getElementById('topicVibePicker');
-        const badge = document.getElementById('topicVibeBadge');
-        const summary = document.getElementById('randomModeVibeSummary');
-        if (!container) return;
-        container.innerHTML = '';
-        if (badge) badge.textContent = selectedTopicVibe.badge;
-        if (summary) summary.textContent = '3 Rounds · ' + selectedTopicVibe.label;
 
-        TOPIC_VIBES.forEach(vibe => {
-          const active = selectedTopicVibe.id === vibe.id;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 border ' +
-            (active
-              ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
-              : 'card-box txt-secondary hover:txt-primary hover:border-blue-500/50');
-          btn.innerHTML = '<span>' + vibe.icon + '</span><span>' + vibe.label + '</span>';
-          btn.addEventListener('click', () => {
-            selectedTopicVibe = vibe;
-            SFX.select();
-            saveProfile();
-            renderTopicVibePicker();
-          });
-          container.appendChild(btn);
-        });
-      }
 
       // ==================== CANVAS ENGINE ====================
       function resizeCanvas() {
@@ -1770,19 +1965,50 @@
       canvas.addEventListener('pointercancel', endStroke);
 
       // ==================== SHUFFLED NON-REPEATING WORD QUEUE ====================
-      function refillShuffledDeck() {
-        shuffledDeck = activeWordBank.slice();
-        for (let i = shuffledDeck.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = shuffledDeck[i];
-          shuffledDeck[i] = shuffledDeck[j];
-          shuffledDeck[j] = tmp;
+      const SEEN_WORDS_STORAGE_KEY = 'looma_seen_words_v1';
+      let seenWordsSet = new Set();
+      try {
+        const rawSeen = localStorage.getItem(SEEN_WORDS_STORAGE_KEY);
+        if (rawSeen) {
+          const parsed = JSON.parse(rawSeen);
+          if (Array.isArray(parsed)) parsed.forEach(w => { if (typeof w === 'string') seenWordsSet.add(w.toLowerCase()); });
         }
+      } catch (_) {}
+
+      function persistSeenWords() {
+        try {
+          localStorage.setItem(SEEN_WORDS_STORAGE_KEY, JSON.stringify(Array.from(seenWordsSet)));
+        } catch (_) {}
+      }
+
+      function shuffleArrayInPlace(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function refillShuffledDeck() {
+        let unseen = activeWordBank.filter(item => !seenWordsSet.has(item.word.toLowerCase()));
+        if (unseen.length < 3) {
+          seenWordsSet.clear();
+          persistSeenWords();
+          unseen = activeWordBank.slice();
+        }
+        shuffledDeck = shuffleArrayInPlace(unseen.slice());
       }
 
       function drawUniqueWords(count) {
         if (shuffledDeck.length < count) refillShuffledDeck();
-        return shuffledDeck.splice(0, count);
+        const picked = shuffledDeck.splice(0, count);
+        picked.forEach(item => {
+          if (item && item.word) seenWordsSet.add(item.word.toLowerCase());
+        });
+        persistSeenWords();
+        return picked;
       }
 
       // ==================== MATCH ENGINE ====================
@@ -1802,17 +2028,15 @@
           rounds: cfg.rounds || 3,
           turnDuration: cfg.turnDuration || 80,
           friendNames: Array.isArray(cfg.friendNames) ? cfg.friendNames.slice() : null,
-          customWords: Array.isArray(cfg.customWords) ? cfg.customWords.slice() : [],
-          topicVibeId: cfg.topicVibeId || selectedTopicVibe.id
+          customWords: Array.isArray(cfg.customWords) ? cfg.customWords.slice() : []
         };
         const playerName = playerNameInput.value.trim() || 'Player';
         saveProfile();
 
         totalRounds = cfg.rounds || 3;
         turnDuration = cfg.turnDuration || 80;
-        const activeTopic = TOPIC_VIBES.find(v => v.id === (cfg.topicVibeId || selectedTopicVibe.id)) || TOPIC_VIBES[0];
-        activeRoomTitle = cfg.roomName || (activeTopic.deck ? activeTopic.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)]);
-        activeWordBank = buildWordBank(cfg.customWords || [], activeTopic.id);
+        activeRoomTitle = cfg.roomName || RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
+        activeWordBank = buildWordBank(cfg.customWords || []);
         refillShuffledDeck();
 
         const peerNames = (cfg.friendNames && cfg.friendNames.length)
@@ -1941,7 +2165,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'w-full p-3.5 rounded-2xl card-box hover:border-blue-500 flex items-center justify-between transition-all text-left';
-          btn.innerHTML = '<div><div class="font-bold text-base txt-primary">' + escapeHtml(item.word) + '</div><div class="text-[11px] txt-muted">' + escapeHtml(item.deck) + '</div></div><span class="text-xs font-bold text-blue-400">Draw →</span>';
+          btn.innerHTML = '<div class="font-bold text-base txt-primary">' + escapeHtml(item.word) + '</div><span class="text-xs font-bold text-blue-400">Draw →</span>';
           btn.addEventListener('click', () => {
             if (wordPickerTimer) { clearInterval(wordPickerTimer); wordPickerTimer = null; }
             SFX.select();
@@ -2151,7 +2375,7 @@
         turnActive = false;
         stumpedWrap.classList.add('hidden');
         modalWordTitle.textContent = activeWordObj.word;
-        modalDeckSub.textContent = activeWordObj.deck;
+        if (modalDeckSub) modalDeckSub.textContent = '';
         modalFactBody.textContent = activeWordObj.fact;
         turnSummaryBadge.textContent = reason;
 
@@ -2505,14 +2729,34 @@
 
       function renderPlayers() {
         playerStrip.innerHTML = '';
-        players.forEach((p, idx) => {
+        const ranked = players
+          .map((p, idx) => ({ p, idx }))
+          .sort((a, b) => (b.p.score - a.p.score) || (a.idx - b.idx));
+
+        let lastScore = null;
+        let currentRank = 0;
+
+        ranked.forEach(({ p, idx }, pos) => {
+          if (lastScore === null || p.score < lastScore) {
+            currentRank = pos + 1;
+            lastScore = p.score;
+          }
           const isCurrDrawer = idx === drawerIndex;
+          const rankClass = currentRank === 1
+            ? 'bg-amber-400/20 text-amber-400 border-amber-400/40'
+            : currentRank === 2
+              ? 'bg-slate-300/20 text-slate-300 border-slate-300/35'
+              : currentRank === 3
+                ? 'bg-orange-400/20 text-orange-400 border-orange-400/35'
+                : 'subtle-box txt-muted border-transparent';
+
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'shrink-0 flex items-center gap-2 px-2.5 py-1 rounded-xl card-box hover:border-blue-500/60 transition-all text-left ' +
             (p.guessed ? 'border-emerald-500/45 bg-emerald-500/10 ' : '') +
             (isCurrDrawer ? 'border-blue-500/70 ring-1 ring-blue-500/30 ' : '');
           btn.innerHTML =
+            '<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold mono shrink-0 ' + rankClass + '">#' + currentRank + '</span>' +
             '<div class="w-6 h-6 rounded-full bg-gradient-to-br ' + p.sigil.grad + ' text-white text-xs flex items-center justify-center shrink-0">' + p.sigil.icon + '</div>' +
             '<div class="leading-none">' +
               '<div class="text-[11px] font-bold txt-primary flex items-center gap-1">' +
@@ -3339,9 +3583,8 @@
         saveProfile();
         totalRounds = privateRoomState.rounds || 3;
         turnDuration = privateRoomState.duration || 80;
-        const activeTopic = TOPIC_VIBES.find(v => v.id === selectedTopicVibe.id) || TOPIC_VIBES[0];
-        activeRoomTitle = privateRoomState.name || (activeTopic.deck ? activeTopic.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)]);
-        activeWordBank = buildWordBank(privateRoomState.customWords || [], activeTopic.id);
+        activeRoomTitle = privateRoomState.name || RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
+        activeWordBank = buildWordBank(privateRoomState.customWords || []);
         refillShuffledDeck();
         players = allPlayers;
         mutedPlayerIds.clear();
@@ -3355,7 +3598,6 @@
           rounds: totalRounds,
           turnDuration,
           customWords: privateRoomState.customWords || [],
-          topicVibeId: activeTopic.id,
           isLiveHost: true
         };
 
@@ -3373,7 +3615,6 @@
           roomName: activeRoomTitle,
           rounds: totalRounds,
           turnDuration,
-          topicVibeId: activeTopic.id,
           players: players.map(p => ({ ...p }))
         });
 
@@ -3456,13 +3697,13 @@
         cancelMatchmaking();
         isFriendsNoAiMode = Boolean(noAiOnly);
         const lockedPeers = (teammates || []).slice(0, 9);
-        privateRoomState.name = selectedTopicVibe.deck ? selectedTopicVibe.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
+        privateRoomState.name = RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
         privateRoomState.rounds = 3;
         privateRoomState.duration = 80;
         privateRoomState.customWords = [];
 
         document.getElementById('mmModeBadge').textContent = isFriendsNoAiMode ? 'Friends Match (No AI · 2–10P)' : 'Global Quick Match (2–10P · 80s)';
-        document.getElementById('mmStatusSub').textContent = 'Vibe: ' + selectedTopicVibe.badge + ' · 80s per turn · Min 2, Max 10 players';
+        document.getElementById('mmStatusSub').textContent = '3 Rounds · 80s per turn · Min 2, Max 10 players';
         document.getElementById('mmFillBotsBtn').classList.add('hidden');
         document.getElementById('mmStartLiveNowBtn').classList.add('hidden');
         matchmakingModal.classList.remove('hidden');
@@ -3480,7 +3721,7 @@
               .select('code, name, host_id')
               .eq('is_public', true)
               .eq('status', 'waiting')
-              .eq('topic_vibe', selectedTopicVibe.id)
+              .eq('topic_vibe', 'all')
               .gte('created_at', cutoff)
               .order('created_at', { ascending: true })
               .limit(5);
@@ -3503,7 +3744,7 @@
                 code: targetCode,
                 name: privateRoomState.name,
                 host_id: sbUserId,
-                topic_vibe: selectedTopicVibe.id,
+                topic_vibe: 'all',
                 is_public: true,
                 max_players: 10,
                 rounds: 3,
@@ -3515,7 +3756,7 @@
           } catch (_) {}
         }
 
-        if (!targetCode) targetCode = 'PUB-' + selectedTopicVibe.id.toUpperCase().slice(0, 4);
+        if (!targetCode) targetCode = 'PUB-ALL';
         await connectSupabaseRoomChannel(targetCode, hostingNew);
 
         const fillHintTimer = setTimeout(() => {
@@ -3550,7 +3791,7 @@
                 code: roomCode,
                 name: privateRoomState.name,
                 host_id: sbUserId,
-                topic_vibe: selectedTopicVibe.id,
+                topic_vibe: 'all',
                 is_public: false,
                 max_players: 10,
                 rounds: privateRoomState.rounds,
@@ -3850,7 +4091,7 @@
           launchLiveMultiplayerMatchFromHost(true);
         } else {
           mpCleanup();
-          startMatch({ rounds: 3, turnDuration: 80, topicVibeId: selectedTopicVibe.id });
+          startMatch({ rounds: 3, turnDuration: 80 });
         }
       });
 
@@ -3978,6 +4219,57 @@
       document.getElementById('lobbySoundBtn').addEventListener('click', toggleSound);
       document.getElementById('gameSoundBtn').addEventListener('click', toggleSound);
 
+      function isFullscreenActive() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function updateFullscreenIcons() {
+        const iconName = isFullscreenActive() ? 'minimize' : 'maximize';
+        const titleText = isFullscreenActive() ? 'Exit Full Screen' : 'Enter Full Screen';
+        ['lobbyFullscreenBtn', 'gameFullscreenBtn'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          btn.title = titleText;
+          btn.innerHTML = '<i data-lucide="' + iconName + '" class="' + (id === 'lobbyFullscreenBtn' ? 'w-4 h-4' : 'w-3.5 h-3.5') + '"></i>';
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function toggleFullscreen() {
+        SFX.tap();
+        try {
+          if (!isFullscreenActive()) {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (req) {
+              const p = req.call(el);
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => showBannerToast('Full screen is not supported in this browser view.'));
+              }
+            } else {
+              showBannerToast('Full screen is not supported on this browser.');
+            }
+          } else {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) exit.call(document);
+          }
+        } catch (_) {
+          showBannerToast('Full screen could not be toggled here.');
+        }
+      }
+
+      document.getElementById('lobbyFullscreenBtn').addEventListener('click', toggleFullscreen);
+      document.getElementById('gameFullscreenBtn').addEventListener('click', toggleFullscreen);
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach(evt => {
+        document.addEventListener(evt, () => {
+          updateFullscreenIcons();
+          setTimeout(() => {
+            syncViewportHeight();
+            resizeCanvas();
+          }, 80);
+        });
+      });
+
       document.getElementById('toolPenBtn').addEventListener('click', () => setTool('pen'));
       document.getElementById('toolHighlightBtn').addEventListener('click', () => setTool('highlighter'));
       document.getElementById('toolEraserBtn').addEventListener('click', () => setTool('eraser'));
@@ -4063,7 +4355,7 @@
         applyTheme();
         updateSoundIcons();
         renderSigilPicker();
-        renderTopicVibePicker();
+        updateFullscreenIcons();
         renderXp();
         updateFriendsBadge();
         renderSquadSlots();
