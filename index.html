@@ -1,0 +1,3460 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <title>Looma — Draw to Unwind. Guess to Learn.</title>
+  <meta name="description" content="Looma is a calm, creative multiplayer drawing and guessing game with AI topic vibes, 4-player squad matchmaking, and private rooms. Crafted in orbit by trivindolia." />
+  <meta id="metaThemeColor" name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="Looma — Draw to Unwind. Guess to Learn." />
+  <meta property="og:description" content="Join a calm multiplayer drawing & guessing match with AI topic vibes, squad matchmaking, and instant discovery cards." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='44' y2='44' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='55%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%23F43F5E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='44' height='44' rx='13' fill='url(%23g)'/%3E%3Cpath d='M13 28.5C13 22 17.5 14 23 14C27.5 14 28.5 18.5 25.5 21.5C22.5 24.5 17 24.5 17 29C17 31.8 19.6 33 22.8 32.2C26.5 31.3 29.8 27.6 31.5 23.5' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='31.5' cy='14.5' r='3' fill='%23FDE047'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --bg-space: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Ccircle cx='18' cy='18' r='1.35' fill='%23000000' fill-opacity='0.34'/%3E%3C/svg%3E");
+      --bg-size: 36px 36px;
+      --glass-bg: rgba(255, 255, 255, 0.86);
+      --glass-strong: rgba(255, 255, 255, 0.96);
+      --glass-border: rgba(226, 232, 240, 0.95);
+      --surface-subtle: rgba(241, 245, 249, 0.92);
+      --surface-card: #ffffff;
+      --canvas-bg: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --ring-track: #e2e8f0;
+      --shadow-soft: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+    }
+
+    html.dark {
+      --bg-page: #000000;
+      --bg-space: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Ccircle cx='18' cy='18' r='1.35' fill='%23ffffff' fill-opacity='0.72'/%3E%3C/svg%3E");
+      --bg-size: 36px 36px;
+      --glass-bg: rgba(7, 9, 14, 0.82);
+      --glass-strong: rgba(10, 12, 18, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --surface-subtle: rgba(20, 24, 34, 0.88);
+      --surface-card: rgba(15, 18, 26, 0.86);
+      --canvas-bg: #05070c;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8b98ad;
+      --ring-track: #1b2232;
+      --shadow-soft: 0 18px 44px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      overscroll-behavior: none;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      background-image: var(--bg-space);
+      background-size: var(--bg-size);
+      background-position: 0 0;
+      color: var(--text-primary);
+      margin: 0;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.2s ease;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .glass-strong {
+      background: var(--glass-strong);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .subtle-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--glass-border);
+    }
+
+    .card-box {
+      background: var(--surface-card);
+      border: 1px solid var(--glass-border);
+    }
+
+    .txt-primary { color: var(--text-primary); }
+    .txt-secondary { color: var(--text-secondary); }
+    .txt-muted { color: var(--text-muted); }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    #canvasContainer {
+      background: var(--canvas-bg);
+      border: 1px solid var(--glass-border);
+      transition: background 0.25s ease;
+    }
+
+    #drawCanvas {
+      touch-action: none;
+      cursor: crosshair;
+      background: transparent;
+    }
+
+    .swatch-active {
+      box-shadow: 0 0 0 2px var(--surface-card), 0 0 0 4px #3b82f6;
+      transform: scale(1.12);
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(10px) scale(0.95); }
+      15% { opacity: 1; transform: translateY(0) scale(1); }
+      85% { opacity: 1; transform: translateY(-12px) scale(1); }
+      100% { opacity: 0; transform: translateY(-22px) scale(0.95); }
+    }
+
+    .reaction-toast {
+      animation: floatUp 2.1s ease-out forwards;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .stumped-pulse {
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500/25">
+
+  <!-- ==================== SCREEN 1: LAUNCH-READY LOBBY ==================== -->
+  <section id="lobbyScreen" class="min-h-[100dvh] flex flex-col justify-between p-4 sm:p-6">
+    <!-- Lobby Top Bar -->
+    <div class="max-w-5xl w-full mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <svg width="36" height="36" class="w-9 h-9 shrink-0 block" viewBox="0 0 44 44" fill="none" aria-label="Looma Logo">
+          <defs>
+            <linearGradient id="loomaGradLobby" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2563EB" />
+              <stop offset="55%" stop-color="#6366F1" />
+              <stop offset="100%" stop-color="#F43F5E" />
+            </linearGradient>
+          </defs>
+          <rect width="44" height="44" rx="13" fill="url(#loomaGradLobby)" />
+          <path d="M13 28.5C13 22 17.5 14 23 14C27.5 14 28.5 18.5 25.5 21.5C22.5 24.5 17 24.5 17 29C17 31.8 19.6 33 22.8 32.2C26.5 31.3 29.8 27.6 31.5 23.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="31.5" cy="14.5" r="3" fill="#FDE047" />
+        </svg>
+        <div class="leading-tight">
+          <span class="font-extrabold text-lg tracking-tight txt-primary">Looma</span>
+          <span id="lobbyLevelPill" class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-400">Lv. 1</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="openFriendsBtn" type="button" title="Friends &amp; Requests" class="relative h-9 px-3 rounded-xl card-box flex items-center gap-1.5 txt-primary hover:border-blue-500 transition-colors text-xs font-bold">
+          <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+          <span>Friends</span>
+          <span id="friendsMenuBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-extrabold mono">0</span>
+        </button>
+        <button id="lobbyThemeBtn" type="button" title="Toggle Light / AMOLED Dark Mode" aria-label="Toggle theme" class="w-9 h-9 rounded-xl card-box flex items-center justify-center txt-secondary hover:text-blue-400 transition-colors">
+          <i data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+        <button id="lobbySoundBtn" type="button" title="Toggle Sound Effects" aria-label="Toggle sound" class="w-9 h-9 rounded-xl card-box flex items-center justify-center text-blue-400 transition-colors">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Lobby Center Card -->
+    <div class="max-w-md w-full mx-auto my-5 glass-strong rounded-3xl p-6 sm:p-7 space-y-5">
+      <div class="text-center space-y-2.5">
+        <div class="flex justify-center">
+          <svg width="54" height="54" class="block shadow-lg rounded-2xl" viewBox="0 0 44 44" fill="none" aria-label="Looma Emblem">
+            <defs>
+              <linearGradient id="loomaGradHero" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2563EB" />
+                <stop offset="55%" stop-color="#6366F1" />
+                <stop offset="100%" stop-color="#F43F5E" />
+              </linearGradient>
+            </defs>
+            <rect width="44" height="44" rx="13" fill="url(#loomaGradHero)" />
+            <path d="M13 28.5C13 22 17.5 14 23 14C27.5 14 28.5 18.5 25.5 21.5C22.5 24.5 17 24.5 17 29C17 31.8 19.6 33 22.8 32.2C26.5 31.3 29.8 27.6 31.5 23.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="31.5" cy="14.5" r="3" fill="#FDE047" />
+          </svg>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight txt-primary leading-tight">Draw to unwind.<br />Guess to learn.</h1>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="playerNameInput" class="block text-xs font-semibold txt-secondary mb-1.5">Your Studio Name</label>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name..." value="Player" class="w-full text-sm font-semibold card-box rounded-xl px-4 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <!-- Creative Sigil Picker -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold txt-secondary">Pick Your Creative Sigil</span>
+            <span id="sigilNameBadge" class="text-[11px] font-semibold text-blue-400">Nova Fox</span>
+          </div>
+          <div id="sigilPicker" class="grid grid-cols-6 gap-2"></div>
+        </div>
+
+        <!-- AI Topic Vibe Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold txt-secondary">Tell AI Your Match Vibe</span>
+            <span id="topicVibeBadge" class="text-[11px] font-semibold text-blue-400">🎲 Random Mix</span>
+          </div>
+          <div id="topicVibePicker" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+      </div>
+
+      <!-- 3-Way Play Mode Selector -->
+      <div class="space-y-3 pt-1">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl subtle-box">
+          <button id="modeTabRandom" type="button" class="mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all bg-blue-600 text-white shadow-sm flex items-center justify-center gap-1">
+            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+            <span>Random 4P</span>
+          </button>
+          <button id="modeTabSquad" type="button" class="mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all txt-secondary hover:txt-primary flex items-center justify-center gap-1">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span>Squad 4P</span>
+          </button>
+          <button id="modeTabRoom" type="button" class="mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all txt-secondary hover:txt-primary flex items-center justify-center gap-1">
+            <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+            <span>Room Link</span>
+          </button>
+        </div>
+
+        <!-- Mode 1 Panel: Random 4P Matchmaking -->
+        <div id="panelModeRandom" class="space-y-2.5">
+          <div class="subtle-box rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span class="font-semibold txt-primary">4-Player Quick Match</span>
+            </div>
+            <span id="randomModeVibeSummary" class="text-[11px] txt-muted font-medium">3 Rounds · Random</span>
+          </div>
+          <button id="startRandomMatchBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Find 4-Player Match</span>
+          </button>
+        </div>
+
+        <!-- Mode 2 Panel: Squad 4P Matchmaking with Friends -->
+        <div id="panelModeSquad" class="hidden space-y-2.5">
+          <div class="subtle-box rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold txt-secondary">Your 4-Player Squad</span>
+              <button id="squadInviteFriendsBtn" type="button" class="text-[11px] font-bold text-blue-400 hover:underline">+ Invite Friends</button>
+            </div>
+            <div id="squadSlotsGrid" class="grid grid-cols-4 gap-1.5"></div>
+            <p class="text-[10px] txt-muted text-center">Invite 1–3 teammates. Empty seats auto-fill to 4 players.</p>
+          </div>
+          <button id="startSquadMatchBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span id="squadMatchBtnLabel">Start Squad Matchmaking (1/4)</span>
+          </button>
+        </div>
+
+        <!-- Mode 3 Panel: Private Room by Link -->
+        <div id="panelModeRoom" class="hidden space-y-2.5">
+          <button id="openCreateRoomBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Create Room &amp; Share Link</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <input id="joinCodeInput" type="text" placeholder="Paste room link or LOOMA-XXXX..." class="flex-1 text-xs card-box rounded-xl px-3 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="joinCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl card-box hover:border-blue-500 txt-primary text-xs font-bold shrink-0">
+              Join
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unique Creator Signature -->
+    <footer class="text-center pb-1">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass text-[11px] txt-muted">
+        <span class="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-blue-400 to-rose-400"></span>
+        <span>Crafted in orbit by</span>
+        <span class="mono font-bold bg-gradient-to-r from-blue-400 via-indigo-400 to-rose-400 bg-clip-text text-transparent tracking-wide">trivindolia</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ==================== SCREEN 2: ACTIVE GAME (VIEWPORT-LOCKED FOR MOBILE KEYBOARD) ==================== -->
+  <section id="gameScreen" class="hidden fixed inset-0 flex flex-col overflow-hidden" style="background-color: var(--bg-page); background-image: var(--bg-space); background-size: var(--bg-size);">
+
+    <!-- Keyboard-Locked Ultra-Slim Top HUD (Word/Blanks NEVER hide when keyboard opens) -->
+    <header class="shrink-0 z-30 px-2.5 sm:px-5 pt-2 pb-1">
+      <div class="max-w-7xl mx-auto glass rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <svg width="28" height="28" class="w-7 h-7 shrink-0 block" viewBox="0 0 44 44" fill="none" aria-label="Looma">
+            <defs>
+              <linearGradient id="loomaGradHud" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2563EB" />
+                <stop offset="55%" stop-color="#6366F1" />
+                <stop offset="100%" stop-color="#F43F5E" />
+              </linearGradient>
+            </defs>
+            <rect width="44" height="44" rx="13" fill="url(#loomaGradHud)" />
+            <path d="M13 28.5C13 22 17.5 14 23 14C27.5 14 28.5 18.5 25.5 21.5C22.5 24.5 17 24.5 17 29C17 31.8 19.6 33 22.8 32.2C26.5 31.3 29.8 27.6 31.5 23.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="31.5" cy="14.5" r="3" fill="#FDE047" />
+          </svg>
+
+          <div class="relative w-8 h-8 flex items-center justify-center shrink-0">
+            <svg class="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="var(--ring-track)" stroke-width="3" />
+              <circle id="timerRing" cx="18" cy="18" r="15" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0" class="transition-all duration-700" />
+            </svg>
+            <span id="timerText" class="absolute text-[10px] font-bold txt-primary mono">55</span>
+          </div>
+
+          <div class="leading-tight min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="roundBadge" class="text-[10px] font-bold uppercase tracking-wider text-blue-400 whitespace-nowrap">Round 1/3</span>
+              <span class="txt-muted text-[10px] hidden sm:inline">•</span>
+              <span id="hudRoomTitle" class="text-[10px] font-medium txt-muted truncate hidden sm:inline">Random Studio</span>
+            </div>
+            <div id="wordPromptDisplay" class="text-sm sm:text-base font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="hidden md:flex items-center gap-2 card-box rounded-xl px-2.5 py-1">
+            <span id="hudLevelText" class="text-[11px] font-bold text-blue-400">Lv. 1</span>
+            <div class="w-12 h-1.5 rounded-full overflow-hidden subtle-box">
+              <div id="hudXpBar" class="h-full bg-gradient-to-r from-blue-500 to-rose-500 transition-all duration-500" style="width: 20%"></div>
+            </div>
+          </div>
+          <button id="gameShareBtn" type="button" title="Copy Room Invite" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-secondary hover:text-blue-400 transition-colors">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="gameThemeBtn" type="button" title="Toggle Dark Mode" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-secondary hover:text-blue-400 transition-colors">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="gameSoundBtn" type="button" title="Toggle Sound" class="w-8 h-8 rounded-xl card-box flex items-center justify-center text-blue-400 transition-colors">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="backToLobbyBtn" type="button" title="Leave Match" class="inline-flex items-center gap-1 px-2.5 h-8 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/25 text-[11px] font-bold transition-colors">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Leave</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Compact Single-Line Player Strip -->
+    <div id="playerStripWrap" class="shrink-0 px-2.5 sm:px-5 pb-1">
+      <div id="playerStrip" class="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+    </div>
+
+    <!-- Main Single-Screen Workspace -->
+    <main class="flex-1 min-h-0 px-2.5 sm:px-5 pb-2 max-w-7xl w-full mx-auto flex flex-col lg:grid lg:grid-cols-12 gap-1.5 lg:gap-3.5 overflow-hidden">
+
+      <!-- Canvas & Contextual Bottom Bar -->
+      <div class="flex-1 min-h-0 lg:col-span-8 flex flex-col gap-1.5">
+        <div id="canvasContainer" class="relative flex-1 min-h-[120px] rounded-2xl overflow-hidden">
+          <canvas id="drawCanvas" class="w-full h-full block"></canvas>
+
+          <div class="pointer-events-none absolute top-2 left-2 px-2.5 py-1 rounded-full glass text-[11px] font-semibold txt-primary flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+            <span id="drawerBannerText">Your turn to draw</span>
+          </div>
+
+          <div id="reactionOverlay" class="pointer-events-none absolute top-2 right-2 flex flex-col items-end gap-1"></div>
+
+          <!-- Smart "Stumped? Reveal & Learn" Button (ONLY when last unguessed player & >10s left) -->
+          <div id="stumpedWrap" class="hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10">
+            <button id="stumpedRevealBtn" type="button" class="stumped-pulse px-4 py-2 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+              <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i>
+              <span>Stumped? Reveal &amp; Learn ✨</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Drawing Toolbar (Shown ONLY on your drawing turn) -->
+        <div id="drawingToolbar" class="shrink-0 glass rounded-2xl px-2.5 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <div id="colorPalette" class="flex items-center gap-1.5 shrink-0"></div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex items-center subtle-box rounded-xl p-0.5 gap-0.5">
+              <button id="toolPenBtn" type="button" title="Ink Pen" class="w-7 h-7 rounded-lg flex items-center justify-center bg-blue-600 text-white">
+                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="toolHighlightBtn" type="button" title="Highlighter" class="w-7 h-7 rounded-lg flex items-center justify-center txt-secondary">
+                <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+              </button>
+              <button id="toolEraserBtn" type="button" title="Eraser" class="w-7 h-7 rounded-lg flex items-center justify-center txt-secondary">
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="sizeSelector" class="flex items-center subtle-box rounded-xl px-1 py-0.5 gap-0.5"></div>
+            <button id="undoBtn" type="button" title="Undo" class="w-7 h-7 rounded-lg card-box flex items-center justify-center txt-secondary">
+              <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="clearBtn" type="button" title="Clear" class="w-7 h-7 rounded-lg card-box flex items-center justify-center txt-secondary hover:text-rose-400">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Warmth Appreciation Bar (Shown when another player draws) -->
+        <div id="warmthBar" class="hidden shrink-0 glass rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+          <span class="text-[11px] font-semibold txt-muted whitespace-nowrap">Appreciate artist:</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-reaction="Clever Idea" type="button" class="reaction-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/25">💡 Clever</button>
+            <button data-reaction="Made Me Smile" type="button" class="reaction-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/25">😊 Smile</button>
+            <button data-reaction="Clean Sketch" type="button" class="reaction-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/25">✨ Clean</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calm Guess Stream + Keyboard-Proof Word Blanks Strip + Immediate Input -->
+      <aside id="guessPanel" class="shrink-0 h-[156px] sm:h-[188px] lg:h-auto lg:col-span-4 glass-strong rounded-2xl flex flex-col overflow-hidden">
+        <div id="chatFeed" class="flex-1 overflow-y-auto px-3 py-1.5 space-y-1 text-xs"></div>
+        <div id="inlineWordDock" class="shrink-0 px-3 py-1.5 border-t border-[var(--glass-border)] subtle-box flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400 shrink-0">Word:</span>
+            <span id="inlineWordDisplay" class="text-xs sm:text-sm font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</span>
+          </div>
+          <span id="inlineTimerPill" class="text-[11px] font-bold text-blue-400 mono shrink-0">55s</span>
+        </div>
+        <form id="guessForm" class="shrink-0 p-1.5 sm:p-2 border-t border-[var(--glass-border)] flex items-center gap-2">
+          <input id="guessInput" type="text" autocomplete="off" placeholder="Type your guess..." class="flex-1 text-xs sm:text-sm card-box rounded-xl px-3 py-2 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="guessSubmitBtn" type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shrink-0">
+            Send
+          </button>
+        </form>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ==================== MODAL: FRIENDS LIST & REQUESTS ==================== -->
+  <div id="friendsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[88dvh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-lg font-extrabold txt-primary">Friends &amp; Squad</h2>
+          <p class="text-xs txt-muted">Add friends by name or invite teammates to 4P matchmaking</p>
+        </div>
+        <button id="closeFriendsBtn" type="button" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-muted hover:txt-primary">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Send Friend Request by Name -->
+      <form id="addFriendForm" class="shrink-0 flex items-center gap-2">
+        <input id="addFriendNameInput" type="text" maxlength="16" placeholder="Type player name to send request..." class="flex-1 text-xs card-box rounded-xl px-3.5 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
+          Send
+        </button>
+      </form>
+
+      <!-- Tabs: Friends / Requests -->
+      <div class="shrink-0 grid grid-cols-2 gap-1 p-1 rounded-xl subtle-box">
+        <button id="friendsTabListBtn" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition-all">
+          Friends (<span id="friendsTabCount">0</span>)
+        </button>
+        <button id="friendsTabReqBtn" type="button" class="py-1.5 rounded-lg text-xs font-bold txt-secondary hover:txt-primary transition-all">
+          Requests (<span id="requestsTabCount">0</span>)
+        </button>
+      </div>
+
+      <!-- Tab Content -->
+      <div id="friendsListContainer" class="flex-1 overflow-y-auto space-y-2 pr-0.5 min-h-[160px]"></div>
+      <div id="requestsListContainer" class="hidden flex-1 overflow-y-auto space-y-2 pr-0.5 min-h-[160px]"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 4-PLAYER MATCHMAKING QUEUE ==================== -->
+  <div id="matchmakingModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-sm w-full p-6 space-y-5 shadow-2xl text-center">
+      <div class="space-y-1">
+        <span id="mmModeBadge" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-400">4-Player Matchmaking</span>
+        <h3 id="mmStatusTitle" class="text-lg font-extrabold txt-primary pt-1">Finding players...</h3>
+        <p id="mmStatusSub" class="text-xs txt-muted">Matching creative levels for a calm 3-round game</p>
+      </div>
+      <div id="mmSlotsGrid" class="grid grid-cols-4 gap-2"></div>
+      <div class="w-full h-1.5 rounded-full overflow-hidden subtle-box">
+        <div id="mmProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-rose-500 transition-all duration-500" style="width: 25%"></div>
+      </div>
+      <div class="space-y-2">
+        <button id="mmFillBotsBtn" type="button" class="hidden w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-md">
+          Play Now (Fill Open Seats with AI) →
+        </button>
+        <button id="cancelMatchmakingBtn" type="button" class="w-full py-2.5 rounded-xl card-box txt-secondary hover:txt-primary text-xs font-bold">
+          Cancel Search
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREATE PRIVATE ROOM ==================== -->
+  <div id="createRoomModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold txt-primary">Create Private Room</h2>
+          <p class="text-xs txt-muted">Generate a shareable link, connect players, then start</p>
+        </div>
+        <button id="closeCreateRoomBtn" type="button" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-muted hover:txt-primary">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="privateRoomName" class="block font-semibold txt-secondary mb-1">Room Name</label>
+          <input id="privateRoomName" type="text" maxlength="24" value="Hostel Night Squad" class="w-full card-box rounded-xl px-3.5 py-2.5 txt-primary font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="privateRoundsSelect" class="block font-semibold txt-secondary mb-1">Rounds</label>
+            <select id="privateRoundsSelect" class="w-full card-box rounded-xl px-3 py-2.5 txt-primary font-semibold focus:outline-none">
+              <option value="3" class="text-slate-900">3 Rounds</option>
+              <option value="5" class="text-slate-900">5 Rounds</option>
+              <option value="7" class="text-slate-900">7 Rounds</option>
+            </select>
+          </div>
+          <div>
+            <label for="privateTimeSelect" class="block font-semibold txt-secondary mb-1">Draw Time</label>
+            <select id="privateTimeSelect" class="w-full card-box rounded-xl px-3 py-2.5 txt-primary font-semibold focus:outline-none">
+              <option value="45" class="text-slate-900">45 Seconds</option>
+              <option value="60" selected class="text-slate-900">60 Seconds</option>
+              <option value="80" class="text-slate-900">80 Seconds</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="privateCustomWords" class="block font-semibold txt-secondary mb-1">Custom Inside-Joke Words (optional)</label>
+          <input id="privateCustomWords" type="text" placeholder="e.g. Maggi, Hostel WiFi, Viva" class="w-full card-box rounded-xl px-3.5 py-2.5 txt-primary focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+
+      <button id="openRoomLobbyBtn" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-rose-500 text-white font-bold text-sm shadow-lg">
+        Open Room &amp; Get Link →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRIVATE ROOM WAITING LOBBY (SHARE LINK & START) ==================== -->
+  <div id="roomLobbyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="roomLobbyTitle" class="text-lg font-extrabold txt-primary">Hostel Night Squad</h2>
+            <span id="roomLobbyCodeBadge" class="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 text-[10px] font-bold mono">LOOMA-XXXX</span>
+          </div>
+          <p id="roomLobbyMeta" class="text-xs txt-muted">3 Rounds · 60s Draw Time</p>
+        </div>
+        <button id="closeRoomLobbyBtn" type="button" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-muted hover:txt-primary">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Shareable Room Link Box -->
+      <div class="shrink-0 subtle-box rounded-2xl p-3 space-y-2">
+        <div class="text-[10px] uppercase tracking-wider txt-muted font-bold">Shareable Room Link</div>
+        <div class="flex items-center gap-2">
+          <input id="roomShareUrlInput" type="text" readonly class="flex-1 text-[11px] mono card-box rounded-xl px-2.5 py-2 txt-primary focus:outline-none" />
+          <button id="copyRoomLinkBtn" type="button" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
+            Copy
+          </button>
+          <button id="nativeShareRoomBtn" type="button" title="Share Link" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-primary hover:border-blue-500 shrink-0">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Connected Players -->
+      <div class="flex-1 overflow-y-auto space-y-2 min-h-[140px]">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold txt-secondary">Connected Players (<span id="roomConnectedCount">1</span>/8)</span>
+          <div class="flex items-center gap-2">
+            <span id="roomLiveStatusPill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold">● Connecting...</span>
+            <button id="roomInviteFriendsBtn" type="button" class="text-[11px] font-bold text-blue-400 hover:underline">+ Friends</button>
+          </div>
+        </div>
+        <div id="roomPlayersList" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Start Match CTA -->
+      <button id="startPrivateRoomMatchBtn" type="button" class="shrink-0 w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 text-white font-bold text-sm shadow-lg transition-all disabled:opacity-45 disabled:cursor-not-allowed">
+        Waiting for players to connect...
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PLAYER ACTION SHEET ==================== -->
+  <div id="playerActionModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="actionAvatar" class="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-extrabold text-lg flex items-center justify-center">🦊</div>
+          <div>
+            <h3 id="actionPlayerName" class="text-base font-extrabold txt-primary">Player</h3>
+            <p id="actionPlayerMeta" class="text-xs txt-muted">Lv. 4 · 120 pts</p>
+          </div>
+        </div>
+        <button id="closePlayerActionBtn" type="button" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-muted hover:txt-primary">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="actionButtonsList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LEAVE MATCH CONFIRMATION ==================== -->
+  <div id="leaveConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
+      <div class="text-2xl">👋</div>
+      <div>
+        <h3 class="text-lg font-extrabold txt-primary">Leave This Match?</h3>
+        <p class="text-xs txt-secondary mt-1">Your XP earned so far is safely saved, and you can jump into a new room anytime.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="cancelLeaveBtn" type="button" class="py-2.5 rounded-xl card-box txt-primary text-xs font-bold">Stay in Room</button>
+        <button id="confirmLeaveBtn" type="button" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Leave Match</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WORD PICKER WITH 12s COUNTDOWN TIMER ==================== -->
+  <div id="wordPickerModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-500/15 text-blue-400">Your Turn to Sketch</span>
+        <span id="wordPickerTimerText" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 mono">12s</span>
+      </div>
+      <div>
+        <h2 class="text-xl font-extrabold txt-primary">Choose a Word to Draw</h2>
+        <div class="w-full h-1.5 rounded-full overflow-hidden subtle-box mt-2.5">
+          <div id="wordPickerBar" class="h-full bg-gradient-to-r from-blue-500 to-rose-500 transition-all duration-1000" style="width: 100%"></div>
+        </div>
+      </div>
+      <div id="wordChoicesGrid" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DISCOVERY CARD ==================== -->
+  <div id="discoveryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-400">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Discovery Card</span>
+        </span>
+        <span id="turnSummaryBadge" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full">Word Revealed</span>
+      </div>
+      <div>
+        <h3 id="modalWordTitle" class="text-2xl font-extrabold txt-primary">Aurora</h3>
+        <p id="modalDeckSub" class="text-xs font-semibold txt-muted mt-0.5">Space &amp; Cosmos</p>
+      </div>
+      <p id="modalFactBody" class="text-sm leading-relaxed txt-secondary card-box rounded-2xl p-4"></p>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-semibold txt-muted">
+          <span>Next turn starts automatically</span>
+          <span id="discoveryCountdownText" class="mono text-blue-400 font-bold">5s</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full overflow-hidden subtle-box">
+          <div id="discoveryProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-rose-500 transition-all duration-1000" style="width: 100%"></div>
+        </div>
+        <button id="continueTurnBtn" type="button" class="w-full py-2.5 rounded-xl card-box hover:border-blue-500 txt-primary text-xs font-bold transition-colors">
+          Next Now →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FINAL PODIUM ==================== -->
+  <div id="podiumModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl text-center">
+      <div>
+        <div class="text-3xl mb-1">🏆</div>
+        <h2 id="podiumTitle" class="text-2xl font-extrabold txt-primary">Match Complete!</h2>
+        <p id="podiumSubtitle" class="text-xs txt-secondary mt-1">Great creative flow session.</p>
+      </div>
+      <div id="podiumList" class="space-y-2 text-left"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="playAgainBtn" type="button" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition-colors">Play Again</button>
+        <button id="podiumLobbyBtn" type="button" class="py-3 rounded-xl card-box txt-primary text-xs sm:text-sm font-bold transition-colors">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-semibold shadow-xl border border-white/15">
+    Copied!
+  </div>
+
+  <script>
+    (function () {
+      const SIGNATURE_ART = {
+        Lighthouse: [
+          { color: '#2563eb', size: 6, pts: [[0.15,0.82],[0.32,0.78],[0.50,0.83],[0.68,0.78],[0.85,0.82]] },
+          { color: '#0f172a', size: 6, pts: [[0.41,0.80],[0.44,0.34],[0.56,0.34],[0.59,0.80]] },
+          { color: '#e11d48', size: 10, pts: [[0.43,0.46],[0.57,0.46]] },
+          { color: '#e11d48', size: 10, pts: [[0.42,0.62],[0.58,0.62]] },
+          { color: '#0f172a', size: 6, pts: [[0.42,0.34],[0.50,0.22],[0.58,0.34]] },
+          { color: '#f59e0b', size: 6, pts: [[0.58,0.29],[0.82,0.20]] },
+          { color: '#f59e0b', size: 6, pts: [[0.42,0.29],[0.18,0.21]] }
+        ],
+        Aurora: [
+          { color: '#10b981', size: 16, pts: [[0.12,0.36],[0.30,0.20],[0.52,0.35],[0.72,0.18],[0.88,0.30]] },
+          { color: '#7c3aed', size: 14, pts: [[0.16,0.46],[0.36,0.28],[0.56,0.43],[0.76,0.26],[0.88,0.38]] },
+          { color: '#0f172a', size: 7, pts: [[0.10,0.82],[0.30,0.58],[0.48,0.78],[0.68,0.54],[0.90,0.82]] }
+        ],
+        Rocket: [
+          { color: '#0f172a', size: 6, pts: [[0.50,0.16],[0.41,0.34],[0.41,0.68],[0.59,0.68],[0.59,0.34],[0.50,0.16]] },
+          { color: '#e11d48', size: 7, pts: [[0.41,0.54],[0.30,0.70],[0.41,0.68]] },
+          { color: '#e11d48', size: 7, pts: [[0.59,0.54],[0.70,0.70],[0.59,0.68]] },
+          { color: '#2563eb', size: 7, pts: [[0.50,0.38],[0.46,0.42],[0.50,0.46],[0.54,0.42],[0.50,0.38]] },
+          { color: '#f97316', size: 9, pts: [[0.46,0.70],[0.50,0.86],[0.54,0.70]] }
+        ],
+        Saturn: [
+          { color: '#f59e0b', size: 10, pts: [[0.50,0.30],[0.36,0.36],[0.32,0.50],[0.38,0.64],[0.50,0.70],[0.64,0.64],[0.68,0.50],[0.62,0.36],[0.50,0.30]] },
+          { color: '#2563eb', size: 7, pts: [[0.16,0.62],[0.34,0.56],[0.52,0.50],[0.70,0.44],[0.86,0.38]] },
+          { color: '#06b6d4', size: 5, pts: [[0.16,0.66],[0.48,0.56],[0.86,0.42]] }
+        ],
+        Sailboat: [
+          { color: '#2563eb', size: 6, pts: [[0.12,0.78],[0.30,0.74],[0.50,0.79],[0.70,0.74],[0.88,0.78]] },
+          { color: '#0f172a', size: 7, pts: [[0.26,0.64],[0.74,0.64],[0.65,0.75],[0.35,0.75],[0.26,0.64]] },
+          { color: '#0f172a', size: 6, pts: [[0.49,0.64],[0.49,0.20]] },
+          { color: '#e11d48', size: 7, pts: [[0.49,0.22],[0.70,0.58],[0.49,0.58]] }
+        ],
+        Coffee: [
+          { color: '#0f172a', size: 7, pts: [[0.30,0.42],[0.32,0.74],[0.62,0.74],[0.64,0.42],[0.30,0.42]] },
+          { color: '#0f172a', size: 6, pts: [[0.64,0.48],[0.74,0.50],[0.74,0.62],[0.63,0.64]] },
+          { color: '#7c3aed', size: 5, pts: [[0.40,0.34],[0.38,0.26],[0.42,0.18]] },
+          { color: '#7c3aed', size: 5, pts: [[0.52,0.34],[0.50,0.26],[0.54,0.18]] }
+        ],
+        Mountain: [
+          { color: '#0f172a', size: 7, pts: [[0.10,0.80],[0.36,0.32],[0.62,0.80]] },
+          { color: '#0f172a', size: 7, pts: [[0.44,0.80],[0.68,0.40],[0.90,0.80]] },
+          { color: '#06b6d4', size: 6, pts: [[0.29,0.45],[0.36,0.49],[0.43,0.45]] },
+          { color: '#f59e0b', size: 9, pts: [[0.78,0.22],[0.74,0.26],[0.78,0.30],[0.82,0.26],[0.78,0.22]] }
+        ],
+        Umbrella: [
+          { color: '#e11d48', size: 8, pts: [[0.22,0.48],[0.34,0.30],[0.50,0.24],[0.66,0.30],[0.78,0.48],[0.22,0.48]] },
+          { color: '#0f172a', size: 6, pts: [[0.50,0.24],[0.50,0.74],[0.44,0.80],[0.38,0.76]] }
+        ],
+        Volcano: [
+          { color: '#0f172a', size: 7, pts: [[0.18,0.82],[0.40,0.38],[0.60,0.38],[0.82,0.82]] },
+          { color: '#e11d48', size: 9, pts: [[0.44,0.38],[0.50,0.52],[0.56,0.38]] },
+          { color: '#f97316', size: 8, pts: [[0.46,0.34],[0.36,0.18]] },
+          { color: '#f59e0b', size: 8, pts: [[0.54,0.34],[0.64,0.18]] }
+        ],
+        Bicycle: [
+          { color: '#0f172a', size: 6, pts: [[0.28,0.60],[0.20,0.68],[0.28,0.76],[0.36,0.68],[0.28,0.60]] },
+          { color: '#0f172a', size: 6, pts: [[0.72,0.60],[0.64,0.68],[0.72,0.76],[0.80,0.68],[0.72,0.60]] },
+          { color: '#2563eb', size: 6, pts: [[0.28,0.68],[0.46,0.48],[0.66,0.48],[0.72,0.68]] }
+        ]
+      };
+
+      const DECK_FALLBACK_ART = {
+        'Space & Cosmos': [
+          { color: '#7c3aed', size: 12, pts: [[0.22,0.50],[0.38,0.30],[0.62,0.34],[0.76,0.52],[0.58,0.70],[0.34,0.66],[0.22,0.50]] },
+          { color: '#f59e0b', size: 7, pts: [[0.20,0.22],[0.21,0.22]] },
+          { color: '#06b6d4', size: 7, pts: [[0.80,0.24],[0.81,0.24]] }
+        ],
+        'Architecture': [
+          { color: '#0f172a', size: 7, pts: [[0.22,0.78],[0.22,0.42],[0.50,0.22],[0.78,0.42],[0.78,0.78],[0.22,0.78]] },
+          { color: '#2563eb', size: 6, pts: [[0.42,0.78],[0.42,0.54],[0.58,0.54],[0.58,0.78]] }
+        ],
+        'Nature & Zen': [
+          { color: '#10b981', size: 10, pts: [[0.24,0.76],[0.42,0.44],[0.58,0.44],[0.76,0.76]] },
+          { color: '#06b6d4', size: 8, pts: [[0.18,0.80],[0.50,0.76],[0.82,0.80]] }
+        ],
+        'Everyday & Cozy': [
+          { color: '#0f172a', size: 7, pts: [[0.30,0.36],[0.70,0.36],[0.66,0.74],[0.34,0.74],[0.30,0.36]] },
+          { color: '#f97316', size: 7, pts: [[0.38,0.52],[0.62,0.52]] }
+        ],
+        'Tech & Science': [
+          { color: '#2563eb', size: 7, pts: [[0.28,0.30],[0.72,0.30],[0.72,0.70],[0.28,0.70],[0.28,0.30]] },
+          { color: '#06b6d4', size: 6, pts: [[0.38,0.46],[0.50,0.58],[0.64,0.40]] }
+        ],
+        'Ocean & Travel': [
+          { color: '#2563eb', size: 7, pts: [[0.14,0.74],[0.34,0.68],[0.54,0.76],[0.74,0.68],[0.88,0.74]] },
+          { color: '#e11d48', size: 7, pts: [[0.34,0.56],[0.50,0.30],[0.66,0.56],[0.34,0.56]] }
+        ],
+        'Art & Culture': [
+          { color: '#7c3aed', size: 8, pts: [[0.26,0.64],[0.42,0.30],[0.64,0.36],[0.72,0.66],[0.46,0.74],[0.26,0.64]] },
+          { color: '#e11d48', size: 7, pts: [[0.42,0.48],[0.58,0.48]] }
+        ],
+        'Animals & Creatures': [
+          { color: '#f97316', size: 8, pts: [[0.32,0.48],[0.42,0.30],[0.58,0.30],[0.68,0.48],[0.62,0.72],[0.38,0.72],[0.32,0.48]] },
+          { color: '#0f172a', size: 6, pts: [[0.43,0.46],[0.44,0.46]] },
+          { color: '#0f172a', size: 6, pts: [[0.56,0.46],[0.57,0.46]] }
+        ],
+        'Geography': [
+          { color: '#2563eb', size: 7, pts: [[0.50,0.22],[0.30,0.34],[0.24,0.52],[0.32,0.72],[0.50,0.80],[0.68,0.72],[0.76,0.52],[0.68,0.32],[0.50,0.22]] },
+          { color: '#10b981', size: 8, pts: [[0.34,0.44],[0.48,0.38],[0.62,0.48],[0.52,0.62],[0.38,0.56]] },
+          { color: '#06b6d4', size: 5, pts: [[0.24,0.52],[0.76,0.52]] }
+        ],
+        'Politics & Civics': [
+          { color: '#0f172a', size: 7, pts: [[0.20,0.78],[0.80,0.78]] },
+          { color: '#0f172a', size: 7, pts: [[0.26,0.78],[0.26,0.44],[0.74,0.44],[0.74,0.78]] },
+          { color: '#2563eb', size: 7, pts: [[0.22,0.44],[0.50,0.22],[0.78,0.44]] },
+          { color: '#f59e0b', size: 6, pts: [[0.38,0.78],[0.38,0.48]] },
+          { color: '#f59e0b', size: 6, pts: [[0.62,0.78],[0.62,0.48]] }
+        ],
+        'Brands': [
+          { color: '#2563eb', size: 8, pts: [[0.26,0.30],[0.74,0.30],[0.74,0.70],[0.26,0.70],[0.26,0.30]] },
+          { color: '#e11d48', size: 9, pts: [[0.36,0.56],[0.48,0.40],[0.64,0.58]] },
+          { color: '#f59e0b', size: 7, pts: [[0.58,0.38],[0.60,0.38]] }
+        ],
+        'Products': [
+          { color: '#0f172a', size: 7, pts: [[0.32,0.28],[0.68,0.28],[0.68,0.74],[0.32,0.74],[0.32,0.28]] },
+          { color: '#06b6d4', size: 8, pts: [[0.40,0.42],[0.60,0.42],[0.60,0.58],[0.40,0.58],[0.40,0.42]] },
+          { color: '#2563eb', size: 6, pts: [[0.46,0.66],[0.54,0.66]] }
+        ],
+        'Services': [
+          { color: '#2563eb', size: 7, pts: [[0.24,0.62],[0.34,0.44],[0.50,0.38],[0.66,0.44],[0.76,0.62],[0.24,0.62]] },
+          { color: '#10b981', size: 7, pts: [[0.42,0.54],[0.48,0.60],[0.60,0.46]] }
+        ]
+      };
+
+      const RAW_WORDS = [
+        ['Aurora', 'Space & Cosmos', 'Auroras glow when solar wind collides with oxygen and nitrogen 100–300 km above Earth.', ['northern lights']],
+        ['Rocket', 'Space & Cosmos', 'To orbit Earth, a rocket must accelerate to ~28,000 km/h—circling the planet every 90 minutes.', ['spaceship']],
+        ['Saturn', 'Space & Cosmos', 'Saturn has a lower average density than water; its rings contain billions of ice and rock fragments.', ['planet']],
+        ['Telescope', 'Space & Cosmos', 'Looking through a telescope is looking back in time—light from distant galaxies travels billions of years.', ['spyglass']],
+        ['Nebula', 'Space & Cosmos', 'Nebulae are giant interstellar clouds of dust and gas where brand-new stars are born.', ['star cloud']],
+        ['Eclipse', 'Space & Cosmos', 'A total solar eclipse works because the Sun is ~400x larger than the Moon and ~400x farther away.', ['solar eclipse']],
+        ['Astronaut', 'Space & Cosmos', 'Astronauts grow up to 5 cm taller in microgravity because their spines decompress without Earth’s pull.', ['spaceman']],
+        ['Comet', 'Space & Cosmos', 'A comet’s glowing tail always points away from the Sun, pushed backward by solar wind.', ['shooting star']],
+        ['Satellite', 'Space & Cosmos', 'Over 10,000 active satellites currently orbit Earth for GPS, weather forecasting, and internet.', ['orbiter']],
+        ['Meteor', 'Space & Cosmos', 'Most shooting stars are tiny grains of cosmic dust burning up in Earth’s upper atmosphere.', ['meteorite']],
+        ['Galaxy', 'Space & Cosmos', 'The Milky Way galaxy contains an estimated 100 to 400 billion stars spiraling around a core.', ['milky way']],
+        ['Lighthouse', 'Architecture', 'Fresnel lenses bend lighthouse lamp light into a beam visible over 30 km across open ocean.', ['beacon']],
+        ['Pyramid', 'Architecture', 'The Great Pyramid of Giza was the tallest human-made structure on Earth for over 3,800 years.', ['giza']],
+        ['Windmill', 'Architecture', 'Early windmills in 9th-century Persia used vertical sails to grind grain and pump irrigation water.', ['turbine']],
+        ['Bridge', 'Architecture', 'Suspension bridges carry weight through thick main cables anchored solidly into the ground.', ['overpass']],
+        ['Igloo', 'Architecture', 'Compacted snow traps tiny air pockets, making an igloo’s interior up to 40°C warmer than outside.', ['snow house']],
+        ['Pagoda', 'Architecture', 'Multi-tiered wooden pagodas survive earthquakes thanks to flexible central timber pillars.', ['temple']],
+        ['Ferris Wheel', 'Architecture', 'The first Ferris wheel debuted in 1893 in Chicago and carried over 2,000 riders at once.', ['giant wheel']],
+        ['Castle', 'Architecture', 'Medieval spiral staircases were built clockwise going up to give right-handed defenders an advantage.', ['fortress']],
+        ['Treehouse', 'Architecture', 'Modern treehouses use flexible Garnier limb bolts so living trees can sway and grow safely.', ['tree house']],
+        ['Skyscraper', 'Architecture', 'Supertall skyscrapers use giant tuned mass dampers—massive pendulums—to reduce wind sway.', ['tower']],
+        ['Bonsai', 'Nature & Zen', 'Bonsai is a centuries-old meditative art of pruning ordinary trees to thrive in shallow ceramic trays.', ['mini tree']],
+        ['Mountain', 'Nature & Zen', 'The Himalayas still rise by roughly 5 millimeters every year due to tectonic plate collision.', ['peak']],
+        ['Waterfall', 'Nature & Zen', 'Falling water releases negative ions that many people find calming and mentally refreshing.', ['cascade']],
+        ['Volcano', 'Nature & Zen', 'More than 75% of Earth’s active volcanoes sit along the Pacific Ocean’s Ring of Fire.', ['lava']],
+        ['Cactus', 'Nature & Zen', 'Cactus spines are modified leaves that reduce water loss and shade the plant from desert heat.', ['succulent']],
+        ['Lotus', 'Nature & Zen', 'Microscopic bumps on lotus petals repel water droplets, keeping the flower spotless even in mud.', ['water lily']],
+        ['Mushroom', 'Nature & Zen', 'Fungi form underground mycelium networks that help forest trees share nutrients and chemical signals.', ['toadstool']],
+        ['Rainbow', 'Nature & Zen', 'Every rainbow is actually a full circle—the horizon just hides the lower half from ground view.', ['prism arc']],
+        ['Glacier', 'Nature & Zen', 'Glaciers store nearly 69% of the world’s fresh water inside dense, slow-moving ice rivers.', ['iceberg']],
+        ['Bamboo', 'Nature & Zen', 'Giant timber bamboo is actually a grass and can grow up to 90 centimeters in a single day.', ['bamboo stalk']],
+        ['Sunflower', 'Nature & Zen', 'Young sunflowers track the Sun from east to west each day in a rhythm called heliotropism.', ['flower']],
+        ['Coffee', 'Everyday & Cozy', 'Coffee beans are roasted seeds from bright red coffee cherries; caffeine peaks ~45 minutes after drinking.', ['mug', 'cup']],
+        ['Lantern', 'Everyday & Cozy', 'Traditional paper lanterns use warm rising air currents to glow softly and float into night skies.', ['lamp']],
+        ['Umbrella', 'Everyday & Cozy', 'Early umbrellas were invented over 3,000 years ago primarily as shade from the sun, not rain.', ['parasol']],
+        ['Hammock', 'Everyday & Cozy', 'Gentle swaying in a hammock synchronizes brain waves and helps people fall asleep faster.', ['swing']],
+        ['Campfire', 'Everyday & Cozy', 'Studies show watching a flickering campfire with soft crackles measurably lowers blood pressure.', ['bonfire']],
+        ['Teapot', 'Everyday & Cozy', 'Clay teapots season over decades, absorbing subtle tea oils that enrich every future brew.', ['kettle']],
+        ['Backpack', 'Everyday & Cozy', 'Modern ergonomic backpacks transfer up to 80% of load weight from shoulders down to the hips.', ['bag']],
+        ['Candle', 'Everyday & Cozy', 'In zero gravity aboard a space station, a candle flame burns as a tiny cool blue sphere.', ['wax candle']],
+        ['Headphones', 'Everyday & Cozy', 'Active noise-cancelling headphones emit inverted sound waves to cancel steady background hums.', ['earphones']],
+        ['Bookshelf', 'Everyday & Cozy', 'The Japanese word Tsundoku describes buying books and letting them pile up unread beside your bed.', ['library']],
+        ['Bicycle', 'Everyday & Cozy', 'A human riding a bicycle is the most energy-efficient form of locomotion on Earth—beating every animal.', ['bike']],
+        ['Compass', 'Tech & Science', 'Ancient navigators carved the first compasses from naturally magnetic lodestone over 2,000 years ago.', ['magnet']],
+        ['Microscope', 'Tech & Science', 'Antonie van Leeuwenhoek discovered bacteria in 1676 using a tiny single-lens brass microscope.', ['lens']],
+        ['Robot', 'Tech & Science', 'The word robot comes from the Czech word robota, meaning forced labor, coined in a 1920 play.', ['android']],
+        ['Prism', 'Tech & Science', 'A glass prism splits white sunlight into a rainbow because shorter blue wavelengths bend more than red.', ['crystal']],
+        ['Hourglass', 'Tech & Science', 'Sailors used hourglasses at sea because rolling ship decks made pendulum clocks unreliable.', ['sandglass']],
+        ['Drone', 'Tech & Science', 'Quadcopters stay level by spinning diagonal propellers in opposite directions to cancel torque.', ['quadcopter']],
+        ['DNA Helix', 'Tech & Science', 'If you uncoiled all the DNA inside a single human body, it would stretch past Pluto and back.', ['dna']],
+        ['Solar Panel', 'Tech & Science', 'Solar cells convert photons directly into electricity using silicon semiconductors—with zero moving parts.', ['solar']],
+        ['Keyboard', 'Tech & Science', 'The QWERTY layout was designed in 1873 to prevent mechanical typewriter hammers from jamming.', ['keypad']],
+        ['Lightbulb', 'Tech & Science', 'Modern LED bulbs use ~85% less energy than incandescent filaments and last over 25,000 hours.', ['bulb']],
+        ['Battery', 'Tech & Science', 'Alessandro Volta built the first true electrical battery in 1800 using stacked zinc and copper discs.', ['cell']],
+        ['Sailboat', 'Ocean & Travel', 'Modern sailboats can outrun the wind behind them by using their sails like vertical airplane wings.', ['boat', 'ship']],
+        ['Submarine', 'Ocean & Travel', 'Submarines dive by flooding ballast tanks with seawater and surface by blowing air back in.', ['sub']],
+        ['Anchor', 'Ocean & Travel', 'A ship’s anchor holds mainly because the heavy chain lying flat on the seabed creates friction.', ['hook']],
+        ['Island', 'Ocean & Travel', 'Volcanic islands like Hawaii form as oceanic crust slowly drifts over a stationary magma hotspot.', ['atoll']],
+        ['Hot Air Balloon', 'Ocean & Travel', 'In 1783, a sheep, a duck, and a rooster were the very first passengers on a hot air balloon flight.', ['balloon']],
+        ['Train', 'Ocean & Travel', 'Maglev trains float on electromagnetic cushions with zero wheel friction, exceeding 500 km/h.', ['locomotive']],
+        ['Suitcase', 'Ocean & Travel', 'Rolling luggage with wheels wasn’t patented until 1970—a full year after humans walked on the Moon.', ['luggage']],
+        ['Seashell', 'Ocean & Travel', 'Many spiral seashells follow logarithmic curves so the creature can grow without changing shape.', ['shell']],
+        ['Whale', 'Ocean & Travel', 'A blue whale’s heart is roughly the size of a small car and beats as slowly as twice per minute underwater.', ['blue whale']],
+        ['Surfboard', 'Ocean & Travel', 'Ancient Polynesian surfboards were carved from solid koa wood and stretched up to 5 meters long.', ['surf']],
+        ['Origami', 'Art & Culture', 'NASA uses Miura-ori origami folding math to pack massive satellite solar arrays into narrow rockets.', ['paper crane']],
+        ['Guitar', 'Art & Culture', 'Acoustic guitar soundboards vibrate like wooden speakers to amplify the tiny energy of plucked strings.', ['acoustic']],
+        ['Violin', 'Art & Culture', 'A classic violin is assembled from over 70 separate wooden pieces held together mostly by hide glue.', ['fiddle']],
+        ['Palette', 'Art & Culture', 'Traditional wooden painter palettes are curved to balance weight evenly on the artist’s thumb.', ['paint']],
+        ['Camera', 'Art & Culture', 'The word camera comes from camera obscura—Latin for dark room—an optical trick known since antiquity.', ['lens']],
+        ['Vinyl Record', 'Art & Culture', 'A vinyl record stores music as microscopic wavy canyons traced by a diamond stylus.', ['record']],
+        ['Trophy', 'Art & Culture', 'Ancient Greek trophy monuments were originally carved wooden markers celebrating athletic or civic triumphs.', ['cup']],
+        ['Crown', 'Art & Culture', 'Early royal crowns evolved from laurel wreaths woven from bay leaves to honor poets and champions.', ['tiara']],
+        ['Chess', 'Art & Culture', 'There are more possible unique chess games than there are atoms in the observable universe.', ['chessboard']],
+        ['Kite', 'Art & Culture', 'Kites were invented in China over 2,500 years ago and used to measure distances and test wind speed.', ['patang']],
+        ['Octopus', 'Animals & Creatures', 'An octopus has three hearts, blue copper-based blood, and two-thirds of its neurons inside its arms.', ['squid']],
+        ['Flamingo', 'Animals & Creatures', 'Flamingos are born grey—their pink color comes from carotenoid pigments in the algae and shrimp they eat.', ['bird']],
+        ['Owl', 'Animals & Creatures', 'Comb-like edges on owl feathers break up air turbulence, allowing them to fly in almost total silence.', ['night owl']],
+        ['Fox', 'Animals & Creatures', 'Foxes use Earth’s magnetic field like a built-in rangefinder when pouncing on prey hidden under snow.', ['red fox']],
+        ['Penguin', 'Animals & Creatures', 'Emperor penguins huddle in slow-moving spirals so every bird takes turns warming up in the center.', ['bird']],
+        ['Butterfly', 'Animals & Creatures', 'Butterflies taste flowers using tiny chemoreceptor sensors built right into the bottoms of their feet.', ['monarch']],
+        ['Jellyfish', 'Animals & Creatures', 'The immortal jellyfish can reset its own cells back to an early stage when stressed, restarting its life cycle.', ['jelly']],
+        ['Chameleon', 'Animals & Creatures', 'Chameleons change color by shifting nanoscale crystals in their skin—mostly to communicate mood, not hide.', ['lizard']],
+        ['Dragonfly', 'Animals & Creatures', 'Dragonflies can fly backward and upside down, catching prey mid-air with a 95% hunting success rate.', ['insect']],
+        ['Panda', 'Animals & Creatures', 'Giant pandas have an enlarged wrist bone that acts like a sixth thumb to grip slippery bamboo stalks.', ['bear']],
+        ['Phoenix', 'Animals & Creatures', 'Across Greek, Persian, and Egyptian myths, the phoenix symbolizes renewal and rising stronger from ashes.', ['firebird']],
+        // --- Geography ---
+        ['Mount Everest', 'Geography', 'Mount Everest sits at 8,848.86 meters above sea level and still shifts slightly northward each year.', ['everest']],
+        ['Sahara Desert', 'Geography', 'The Sahara is nearly the size of the United States, yet rocky plateaus make up more of it than sand dunes.', ['sahara']],
+        ['Amazon River', 'Geography', 'The Amazon discharges roughly 20% of all river freshwater entering Earth’s oceans.', ['amazon']],
+        ['Grand Canyon', 'Geography', 'Carved by the Colorado River, the Grand Canyon exposes nearly two billion years of geological history.', ['canyon']],
+        ['Taj Mahal', 'Geography', 'Built in Agra in the 17th century, the Taj Mahal’s white marble shifts hue from pink at dawn to gold under moonlight.', ['taj']],
+        ['Eiffel Tower', 'Geography', 'Thermal expansion makes the iron Eiffel Tower grow up to 15 centimeters taller on hot summer days.', ['paris tower']],
+        ['Island', 'Geography', 'Greenland is the world’s largest non-continental island, with ~80% of its surface covered in ice.', ['isle']],
+        ['Equator', 'Geography', 'At the Equator, Earth’s spin moves you eastward at roughly 1,670 km/h—faster than the speed of sound.', ['zero latitude']],
+        ['Fjord', 'Geography', 'Fjords are deep, narrow sea inlets carved by ancient glaciers—Norway alone has over 1,000 of them.', ['bay']],
+        ['Archipelago', 'Geography', 'Indonesia is the world’s largest archipelagic country, spanning more than 17,000 islands.', ['islands']],
+        // --- Politics & Civics ---
+        ['Parliament', 'Politics & Civics', 'The word parliament comes from the Old French parler (“to speak”), reflecting open legislative debate.', ['legislature']],
+        ['Ballot Box', 'Politics & Civics', 'Secret paper ballots became widespread in the 1850s in Australia to protect voters from intimidation.', ['voting box', 'ballot']],
+        ['Constitution', 'Politics & Civics', 'India’s Constitution is the longest written national constitution in the world, originally hand-calligraphed.', ['charter']],
+        ['Supreme Court', 'Politics & Civics', 'A supreme court serves as the final interpreter of constitutional law and checks executive or legislative overreach.', ['court']],
+        ['Democracy', 'Politics & Civics', 'Derived from Greek demos (people) and kratos (power), democracy anchors governance in citizen consent.', ['republic']],
+        ['Treaty', 'Politics & Civics', 'The 1959 Antarctic Treaty is one of history’s most durable agreements, dedicating an entire continent to peace and science.', ['pact']],
+        ['Ambassador', 'Politics & Civics', 'Embassies and ambassadors maintain formal diplomatic channels so nations can negotiate without conflict.', ['diplomat']],
+        ['Election', 'Politics & Civics', 'India runs the largest democratic election on Earth, with over 900 million eligible voters and portable EVMs.', ['vote']],
+        ['Mayor', 'Politics & Civics', 'A city mayor leads municipal governance—overseeing local transit, public parks, water, and urban planning.', ['governor']],
+        ['National Flag', 'Politics & Civics', 'Vexillology is the study of flags; Nepal’s flag is the only national flag in the world that is not a quadrilateral.', ['flag']],
+        // --- Brands ---
+        ['Apple', 'Brands', 'Apple’s first logo in 1976 actually depicted Isaac Newton sitting under an apple tree before switching to the bitten apple.', ['iphone']],
+        ['Nike', 'Brands', 'Graphic design student Carolyn Davidson designed the iconic Nike Swoosh in 1971 for $35—inspired by the wing of the Greek goddess of victory.', ['swoosh']],
+        ['Lego', 'Brands', 'The name LEGO comes from the Danish phrase leg godt (“play well”), and bricks made in 1958 still snap onto bricks made today.', ['blocks']],
+        ['Netflix', 'Brands', 'Netflix began in 1997 as a DVD-by-mail rental service a full decade before launching streaming video.', ['streaming']],
+        ['Spotify', 'Brands', 'Spotify launched in Sweden in 2008 to curb music piracy by offering instant, low-latency legal streaming.', ['music app']],
+        ['Tesla', 'Brands', 'Named after inventor Nikola Tesla, Tesla popularized long-range electric vehicles and over-the-air car software updates.', ['ev']],
+        ['IKEA', 'Brands', 'IKEA’s flat-pack furniture revolution started in 1956 when an employee removed table legs just to fit a table into a car trunk.', ['furniture']],
+        ['Coca-Cola', 'Brands', 'Coca-Cola’s contoured glass bottle was designed in 1915 so anyone could recognize it by touch even in total darkness.', ['coke']],
+        ['Google', 'Brands', 'Google’s name is a play on googol—the number 1 followed by 100 zeros—symbolizing organizing vast information.', ['search']],
+        ['NASA', 'Brands', 'Founded in 1958, NASA’s space research led to everyday spin-offs like memory foam, scratch-resistant lenses, and CMOS camera sensors.', ['space agency']],
+        // --- Products ---
+        ['Smartwatch', 'Products', 'Modern smartwatches use green LED photoplethysmography (PPG) sensors to measure blood flow and heart rate at your wrist.', ['watch']],
+        ['Espresso Machine', 'Products', 'True espresso forces hot water at ~9 bars of pressure through finely ground coffee in under 30 seconds.', ['coffee maker']],
+        ['Sneakers', 'Products', 'Rubber-soled sneakers got their nickname in the late 1800s because they were so quiet you could literally sneak up on someone.', ['shoes']],
+        ['Power Bank', 'Products', 'Portable power banks store energy in lithium-ion or lithium-polymer cells and step voltage up to 5V–20V via USB-PD.', ['charger']],
+        ['Polaroid', 'Products', 'Instant film cameras squeeze developing chemicals across photo paper through precision steel rollers the moment you shoot.', ['instant camera']],
+        ['Sunglasses', 'Products', 'Inuit peoples crafted the earliest snow goggles from walrus ivory with narrow slits over 2,000 years ago to block glare.', ['shades']],
+        ['VR Headset', 'Products', 'Virtual reality headsets render two slightly offset images—one per eye—to create convincing 3D stereoscopic depth.', ['vr']],
+        ['Fountain Pen', 'Products', 'Fountain pens use capillary action and gravity to feed water-based ink smoothly onto paper without pressing hard.', ['pen']],
+        ['Electric Guitar', 'Products', 'Magnetic pickups under steel strings convert string vibrations directly into electrical signals for an amplifier.', ['guitar']],
+        ['Bluetooth Speaker', 'Products', 'Bluetooth is named after 10th-century King Harald Bluetooth, who united Danish tribes—just as the standard unites devices.', ['speaker']],
+        // --- Services ---
+        ['Cloud Storage', 'Services', 'Cloud storage splits and replicates your files across redundant data centers so a single drive failure never loses your data.', ['cloud']],
+        ['Food Delivery', 'Services', 'Modern food delivery platforms solve real-time vehicle routing problems every second to batch orders while food stays hot.', ['delivery']],
+        ['Ride Sharing', 'Services', 'Ride-hailing apps match riders and drivers using geospatial H3 hex grids and dynamic ETA prediction models.', ['cab', 'taxi']],
+        ['Streaming', 'Services', 'Adaptive bitrate streaming slices video into tiny 2–6 second chunks and adjusts resolution on the fly to prevent buffering.', ['video stream']],
+        ['Podcast', 'Services', 'The word podcast blended iPod and broadcast in 2004, built on open RSS feeds so anyone can publish audio worldwide.', ['audio show']],
+        ['Digital Banking', 'Services', 'Instant payment rails like UPI process billions of real-time bank-to-bank transfers every month with near-zero latency.', ['banking', 'upi']],
+        ['Courier', 'Services', 'Global express couriers use hub-and-spoke overnight air networks so a parcel can cross continents in under 48 hours.', ['parcel']],
+        ['Air Traffic', 'Services', 'Air traffic controllers coordinate thousands of simultaneous flights using radar, transponders, and strict altitude separation.', ['atc']],
+        ['Public Library', 'Services', 'Public libraries are among the oldest community sharing services—offering free books, Wi-Fi, and learning spaces to everyone.', ['library']],
+        ['Ambulance', 'Services', 'Modern ambulances function as mobile intensive care units equipped with telemetry that alerts hospital ERs before arrival.', ['rescue']]
+      ];
+
+      const TOPIC_VIBES = [
+        { id: 'random', label: 'Random', icon: '🎲', deck: null, badge: '🎲 Random Mix' },
+        { id: 'space', label: 'Space', icon: '🌌', deck: 'Space & Cosmos', badge: '🌌 Space & Cosmos' },
+        { id: 'geography', label: 'Geography', icon: '🌍', deck: 'Geography', badge: '🌍 Geography' },
+        { id: 'politics', label: 'Politics', icon: '🏛️', deck: 'Politics & Civics', badge: '🏛️ Politics & Civics' },
+        { id: 'brands', label: 'Brands', icon: '🏷️', deck: 'Brands', badge: '🏷️ Brands' },
+        { id: 'products', label: 'Products', icon: '📦', deck: 'Products', badge: '📦 Products' },
+        { id: 'services', label: 'Services', icon: '🛠️', deck: 'Services', badge: '🛠️ Services' },
+        { id: 'technology', label: 'Technology', icon: '💻', deck: 'Tech & Science', badge: '💻 Technology' },
+        { id: 'nature', label: 'Nature', icon: '🌿', deck: 'Nature & Zen', badge: '🌿 Nature & Zen' },
+        { id: 'animals', label: 'Animals', icon: '🐾', deck: 'Animals & Creatures', badge: '🐾 Animals' }
+      ];
+
+      function buildWordBank(customList, topicId) {
+        const chosenTopic = TOPIC_VIBES.find(v => v.id === topicId) || TOPIC_VIBES[0];
+        const filteredRaw = chosenTopic.deck
+          ? RAW_WORDS.filter(item => item[1] === chosenTopic.deck)
+          : RAW_WORDS;
+        const sourceRaw = filteredRaw.length >= 3 ? filteredRaw : RAW_WORDS;
+        const list = sourceRaw.map(([word, deck, fact, aliases]) => ({
+          word,
+          deck,
+          fact,
+          aliases: aliases || [],
+          art: SIGNATURE_ART[word] || DECK_FALLBACK_ART[deck] || DECK_FALLBACK_ART['Art & Culture']
+        }));
+        if (customList && customList.length) {
+          customList.forEach(w => {
+            const clean = w.trim();
+            if (clean) {
+              list.push({
+                word: clean,
+                deck: 'Custom Squad Deck',
+                fact: '"' + clean + '" was added as a custom inside-joke word by your room host!',
+                aliases: [],
+                art: DECK_FALLBACK_ART['Everyday & Cozy']
+              });
+            }
+          });
+        }
+        return list;
+      }
+
+      const SWATCHES = ['#0f172a', '#2563eb', '#e11d48', '#f59e0b', '#10b981', '#7c3aed', '#06b6d4', '#f97316'];
+      const SIZES = [3, 7, 13, 20];
+      const SIGILS = [
+        { id: 'fox', icon: '🦊', name: 'Nova Fox', grad: 'from-blue-600 to-indigo-600' },
+        { id: 'owl', icon: '🦉', name: 'Lunar Owl', grad: 'from-violet-600 to-purple-600' },
+        { id: 'rocket', icon: '🚀', name: 'Orbit Spark', grad: 'from-rose-500 to-orange-500' },
+        { id: 'lotus', icon: '🪷', name: 'Zen Lotus', grad: 'from-emerald-500 to-teal-600' },
+        { id: 'octo', icon: '🐙', name: 'Ink Octo', grad: 'from-cyan-500 to-blue-600' },
+        { id: 'butter', icon: '🦋', name: 'Prism Wing', grad: 'from-amber-500 to-rose-500' }
+      ];
+      const RANDOM_VIBES = ['Starlight Drift', 'Midnight Sketchers', 'Cosmic Calm', 'Nebula Studio', 'Zero-G Creative', 'Quiet Orbit'];
+      const PROFANITY = ['fuck', 'fucking', 'shit', 'bitch', 'asshole', 'bastard', 'idiot', 'stupid'];
+
+      // --- Persistent User Profile & Social State ---
+      const RANDOM_POOL_NAMES = ['Aarav', 'Meera', 'Kian', 'Zoya', 'Dev', 'Ishaan', 'Tara', 'Nikhil', 'Sana', 'Vihaan'];
+      let isDark = true;
+      let audioEnabled = true;
+      let audioCtx = null;
+      let userLevel = 1;
+      let userXp = 20;
+      let friendsList = [];
+      let incomingRequests = [];
+      let sentRequests = [];
+      let squadMembers = []; // up to 3 invited teammates for 4P squad matchmaking
+      let activeLobbyMode = 'random'; // 'random' | 'squad' | 'room'
+      let activeFriendsTab = 'friends'; // 'friends' | 'requests'
+      let friendsModalContext = 'squad'; // 'squad' | 'room'
+      let selectedSigil = SIGILS[0];
+      let selectedTopicVibe = TOPIC_VIBES[0];
+      let roomCode = 'LOOMA-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      let matchmakingTimers = [];
+      let privateRoomState = {
+        name: 'My Looma Room',
+        rounds: 3,
+        duration: 60,
+        customWords: [],
+        connectedPeers: [] // real connected players: [{ id, name, sigil, level, isHost }]
+      };
+
+      // --- Real-Time WebRTC Multiplayer State (PeerJS) ---
+      let mpMode = 'solo'; // 'solo' | 'host' | 'client'
+      let mpPeer = null;
+      let mpHostConn = null; // client -> host DataConnection
+      let mpClientConns = new Map(); // host -> Map<peerId, { conn, player }>
+      let mpMyPlayerId = 'you';
+      let mpLastPointSent = 0;
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('looma_live_profile_v2') || 'null');
+        if (saved) {
+          if (typeof saved.level === 'number') userLevel = saved.level;
+          if (typeof saved.xp === 'number') userXp = saved.xp;
+          if (typeof saved.dark === 'boolean') isDark = saved.dark;
+          if (Array.isArray(saved.friends)) friendsList = saved.friends;
+          if (Array.isArray(saved.incomingRequests)) incomingRequests = saved.incomingRequests;
+          if (Array.isArray(saved.sentRequests)) sentRequests = saved.sentRequests;
+          if (saved.sigilId) {
+            const found = SIGILS.find(x => x.id === saved.sigilId);
+            if (found) selectedSigil = found;
+          }
+          if (saved.topicVibeId) {
+            const foundVibe = TOPIC_VIBES.find(v => v.id === saved.topicVibeId);
+            if (foundVibe) selectedTopicVibe = foundVibe;
+          }
+          if (typeof saved.name === 'string' && saved.name.trim()) {
+            document.getElementById('playerNameInput').value = saved.name;
+          }
+        }
+      } catch (_) {}
+
+      // --- Match State ---
+      let lastMatchConfig = {};
+      let activeWordBank = buildWordBank([]);
+      let shuffledDeck = [];
+      let totalRounds = 3;
+      let turnDuration = 55;
+      let activeRoomTitle = 'Starlight Drift';
+      let players = [];
+      let mutedPlayerIds = new Set();
+      let kickVotes = {};
+      let currentRound = 1;
+      let drawerIndex = 0;
+      let activeWordObj = null;
+      let timerSeconds = 55;
+      let turnTimer = null;
+      let wordPickerTimer = null;
+      let discoveryTimer = null;
+      let botTimers = [];
+      let turnActive = false;
+      let userGuessedThisTurn = false;
+      let revealedIndices = new Set();
+
+      // --- Canvas State ---
+      let activeColor = SWATCHES[1];
+      let activeSize = SIZES[1];
+      let activeTool = 'pen';
+      let strokes = [];
+      let currentStroke = null;
+      let isDrawing = false;
+
+      // --- DOM Refs ---
+      const htmlEl = document.documentElement;
+      const lobbyScreen = document.getElementById('lobbyScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const playerNameInput = document.getElementById('playerNameInput');
+      const sigilPicker = document.getElementById('sigilPicker');
+      const sigilNameBadge = document.getElementById('sigilNameBadge');
+      const lobbyLevelPill = document.getElementById('lobbyLevelPill');
+      const hudLevelText = document.getElementById('hudLevelText');
+      const hudXpBar = document.getElementById('hudXpBar');
+      const roundBadge = document.getElementById('roundBadge');
+      const hudRoomTitle = document.getElementById('hudRoomTitle');
+      const wordPromptDisplay = document.getElementById('wordPromptDisplay');
+      const inlineWordDisplay = document.getElementById('inlineWordDisplay');
+      const inlineTimerPill = document.getElementById('inlineTimerPill');
+      const discoveryCountdownText = document.getElementById('discoveryCountdownText');
+      const discoveryProgressBar = document.getElementById('discoveryProgressBar');
+      const timerRing = document.getElementById('timerRing');
+      const timerText = document.getElementById('timerText');
+      const playerStrip = document.getElementById('playerStrip');
+      const drawerBannerText = document.getElementById('drawerBannerText');
+      const drawingToolbar = document.getElementById('drawingToolbar');
+      const warmthBar = document.getElementById('warmthBar');
+      const stumpedWrap = document.getElementById('stumpedWrap');
+      const colorPalette = document.getElementById('colorPalette');
+      const sizeSelector = document.getElementById('sizeSelector');
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+      const chatFeed = document.getElementById('chatFeed');
+      const guessForm = document.getElementById('guessForm');
+      const guessInput = document.getElementById('guessInput');
+      const reactionOverlay = document.getElementById('reactionOverlay');
+      const createRoomModal = document.getElementById('createRoomModal');
+      const playerActionModal = document.getElementById('playerActionModal');
+      const leaveConfirmModal = document.getElementById('leaveConfirmModal');
+      const wordPickerModal = document.getElementById('wordPickerModal');
+      const wordChoicesGrid = document.getElementById('wordChoicesGrid');
+      const wordPickerTimerText = document.getElementById('wordPickerTimerText');
+      const wordPickerBar = document.getElementById('wordPickerBar');
+      const discoveryModal = document.getElementById('discoveryModal');
+      const modalWordTitle = document.getElementById('modalWordTitle');
+      const modalDeckSub = document.getElementById('modalDeckSub');
+      const modalFactBody = document.getElementById('modalFactBody');
+      const turnSummaryBadge = document.getElementById('turnSummaryBadge');
+      const podiumModal = document.getElementById('podiumModal');
+      const podiumList = document.getElementById('podiumList');
+      const podiumSubtitle = document.getElementById('podiumSubtitle');
+      const toastBanner = document.getElementById('toastBanner');
+
+      // ==================== VISUAL VIEWPORT KEYBOARD LOCK (KEEPS WORD BLANKS VISIBLE) ====================
+      function syncViewportHeight() {
+        if (gameScreen.classList.contains('hidden')) return;
+        if (window.visualViewport) {
+          gameScreen.style.height = window.visualViewport.height + 'px';
+          gameScreen.style.top = window.visualViewport.offsetTop + 'px';
+        } else {
+          gameScreen.style.height = window.innerHeight + 'px';
+          gameScreen.style.top = '0px';
+        }
+        requestAnimationFrame(resizeCanvas);
+      }
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+
+      // ==================== WEB AUDIO ENGINE ====================
+      function ensureAudio() {
+        if (!audioEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (_) { return null; }
+      }
+
+      function playTone(freq, duration, type, vol, delay) {
+        const c = ensureAudio();
+        if (!c) return;
+        const start = c.currentTime + (delay || 0);
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.06, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
+      }
+
+      const SFX = {
+        join: () => { playTone(392, 0.16, 'sine', 0.06, 0); playTone(523.25, 0.24, 'triangle', 0.055, 0.08); },
+        leave: () => { playTone(440, 0.15, 'sine', 0.05, 0); playTone(329.63, 0.22, 'sine', 0.045, 0.08); },
+        select: () => { playTone(620, 0.07, 'sine', 0.045, 0); playTone(780, 0.08, 'sine', 0.035, 0.035); },
+        correct: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, i === 3 ? 'triangle' : 'sine', 0.065, i * 0.065));
+        },
+        close: () => { playTone(493.88, 0.09, 'sine', 0.045, 0); playTone(554.37, 0.11, 'sine', 0.045, 0.07); },
+        warn: () => { playTone(220, 0.16, 'triangle', 0.04, 0); },
+        reaction: () => { playTone(587.33, 0.15, 'sine', 0.05, 0); playTone(880, 0.22, 'sine', 0.045, 0.06); },
+        discovery: () => { playTone(440, 0.2, 'sine', 0.05, 0); playTone(554.37, 0.22, 'sine', 0.05, 0.08); playTone(659.25, 0.3, 'sine', 0.05, 0.16); },
+        victory: () => {
+          [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => playTone(f, 0.34, 'triangle', 0.065, i * 0.08));
+        },
+        tick: () => { playTone(740, 0.04, 'sine', 0.03, 0); },
+        tap: () => { playTone(520, 0.05, 'sine', 0.03, 0); }
+      };
+
+      // ==================== PROFILE & THEME ====================
+      function saveProfile() {
+        try {
+          localStorage.setItem('looma_live_profile_v2', JSON.stringify({
+            name: playerNameInput.value.trim() || 'Player',
+            level: userLevel,
+            xp: userXp,
+            dark: isDark,
+            sigilId: selectedSigil.id,
+            topicVibeId: selectedTopicVibe.id,
+            friends: friendsList,
+            incomingRequests: incomingRequests,
+            sentRequests: sentRequests
+          }));
+        } catch (_) {}
+      }
+
+      function applyTheme() {
+        htmlEl.classList.toggle('dark', isDark);
+        htmlEl.classList.toggle('light', !isDark);
+        const metaTheme = document.getElementById('metaThemeColor');
+        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#000000' : '#ffffff');
+        document.getElementById('lobbyThemeBtn').innerHTML = isDark ? '<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>' : '<i data-lucide="moon" class="w-4 h-4"></i>';
+        document.getElementById('gameThemeBtn').innerHTML = isDark ? '<i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>' : '<i data-lucide="moon" class="w-3.5 h-3.5"></i>';
+        if (window.lucide) window.lucide.createIcons();
+        saveProfile();
+        renderPalette();
+        redrawAllStrokes();
+      }
+
+      function updateSoundIcons() {
+        const lBtn = document.getElementById('lobbySoundBtn');
+        const gBtn = document.getElementById('gameSoundBtn');
+        lBtn.innerHTML = audioEnabled ? '<i data-lucide="volume-2" class="w-4 h-4"></i>' : '<i data-lucide="volume-x" class="w-4 h-4"></i>';
+        gBtn.innerHTML = audioEnabled ? '<i data-lucide="volume-2" class="w-3.5 h-3.5"></i>' : '<i data-lucide="volume-x" class="w-3.5 h-3.5"></i>';
+        lBtn.classList.toggle('text-blue-400', audioEnabled);
+        gBtn.classList.toggle('text-blue-400', audioEnabled);
+        lBtn.classList.toggle('txt-muted', !audioEnabled);
+        gBtn.classList.toggle('txt-muted', !audioEnabled);
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function addXp(amount) {
+        userXp += amount;
+        while (userXp >= 100 && userLevel < 100) {
+          userXp -= 100;
+          userLevel += 1;
+          addChat('Studio', 'Level Up! You reached Creative Level ' + userLevel + '.', 'system');
+          SFX.victory();
+        }
+        if (players[0]) players[0].level = userLevel;
+        saveProfile();
+        renderXp();
+      }
+
+      function renderXp() {
+        lobbyLevelPill.textContent = 'Lv. ' + userLevel;
+        hudLevelText.textContent = 'Lv. ' + userLevel;
+        hudXpBar.style.width = Math.min(100, userXp) + '%';
+      }
+
+      // ==================== CREATIVE SIGIL PICKER ====================
+      function renderSigilPicker() {
+        sigilPicker.innerHTML = '';
+        sigilNameBadge.textContent = selectedSigil.name;
+        SIGILS.forEach(sig => {
+          const isSel = selectedSigil.id === sig.id;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.title = sig.name;
+          b.className = 'aspect-square rounded-2xl bg-gradient-to-br ' + sig.grad + ' flex items-center justify-center text-lg sm:text-xl transition-all ' +
+            (isSel ? 'ring-2 ring-white scale-105 shadow-lg' : 'opacity-65 hover:opacity-100');
+          b.textContent = sig.icon;
+          b.addEventListener('click', () => {
+            selectedSigil = sig;
+            SFX.select();
+            saveProfile();
+            renderSigilPicker();
+          });
+          sigilPicker.appendChild(b);
+        });
+      }
+
+      // ==================== AI TOPIC VIBE PICKER ====================
+      function renderTopicVibePicker() {
+        const container = document.getElementById('topicVibePicker');
+        const badge = document.getElementById('topicVibeBadge');
+        const summary = document.getElementById('randomModeVibeSummary');
+        if (!container) return;
+        container.innerHTML = '';
+        if (badge) badge.textContent = selectedTopicVibe.badge;
+        if (summary) summary.textContent = '3 Rounds · ' + selectedTopicVibe.label;
+
+        TOPIC_VIBES.forEach(vibe => {
+          const active = selectedTopicVibe.id === vibe.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1 border ' +
+            (active
+              ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+              : 'card-box txt-secondary hover:txt-primary hover:border-blue-500/50');
+          btn.innerHTML = '<span>' + vibe.icon + '</span><span>' + vibe.label + '</span>';
+          btn.addEventListener('click', () => {
+            selectedTopicVibe = vibe;
+            SFX.select();
+            saveProfile();
+            renderTopicVibePicker();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      // ==================== CANVAS ENGINE ====================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        redrawAllStrokes();
+      }
+
+      function resolveStrokeColor(s) {
+        if (s.tool === 'eraser') return isDark ? '#05070c' : '#ffffff';
+        if (isDark && s.color === '#0f172a') return '#f8fafc';
+        return s.color;
+      }
+
+      function drawSingleStroke(s) {
+        if (!s || s.points.length === 0) return;
+        const w = canvas.parentElement.clientWidth;
+        const h = canvas.parentElement.clientHeight;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = resolveStrokeColor(s);
+        ctx.globalAlpha = s.tool === 'highlighter' ? 0.34 : 1;
+        ctx.lineWidth = s.tool === 'highlighter' ? s.size * 2.2 : s.size;
+        const pts = s.points.map(p => ({ x: p.nx * w, y: p.ny * h }));
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        if (pts.length === 1) {
+          ctx.lineTo(pts[0].x + 0.1, pts[0].y + 0.1);
+        } else {
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i].x + pts[i + 1].x) / 2;
+            const my = (pts[i].y + pts[i + 1].y) / 2;
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+          }
+          ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function redrawAllStrokes() {
+        const w = canvas.parentElement.clientWidth;
+        const h = canvas.parentElement.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+        for (const s of strokes) drawSingleStroke(s);
+      }
+
+      function isUsersTurn() {
+        return players[drawerIndex] && players[drawerIndex].id === mpMyPlayerId;
+      }
+
+      function getMyPlayer() {
+        return players.find(p => p.id === mpMyPlayerId) || players[0];
+      }
+
+      function getNormPoint(e) {
+        const r = canvas.getBoundingClientRect();
+        return {
+          nx: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+          ny: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!turnActive || !isUsersTurn()) return;
+        canvas.setPointerCapture(e.pointerId);
+        isDrawing = true;
+        const pt = getNormPoint(e);
+        currentStroke = { tool: activeTool, color: activeColor, size: activeSize, points: [pt] };
+        strokes.push(currentStroke);
+        redrawAllStrokes();
+        mpSendDrawEvent({ type: 'STROKE_START', stroke: currentStroke });
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || !currentStroke) return;
+        const pt = getNormPoint(e);
+        currentStroke.points.push(pt);
+        redrawAllStrokes();
+        const now = Date.now();
+        if (now - mpLastPointSent >= 45) {
+          mpLastPointSent = now;
+          mpSendDrawEvent({ type: 'STROKE_POINT', pt });
+        }
+      });
+
+      function endStroke() {
+        if (!isDrawing) return;
+        isDrawing = false;
+        if (currentStroke) {
+          mpSendDrawEvent({ type: 'STROKE_SYNC', stroke: currentStroke });
+        }
+        currentStroke = null;
+        maybeTriggerPeerGuesses();
+      }
+      canvas.addEventListener('pointerup', endStroke);
+      canvas.addEventListener('pointercancel', endStroke);
+
+      // ==================== SHUFFLED NON-REPEATING WORD QUEUE ====================
+      function refillShuffledDeck() {
+        shuffledDeck = activeWordBank.slice();
+        for (let i = shuffledDeck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = shuffledDeck[i];
+          shuffledDeck[i] = shuffledDeck[j];
+          shuffledDeck[j] = tmp;
+        }
+      }
+
+      function drawUniqueWords(count) {
+        if (shuffledDeck.length < count) refillShuffledDeck();
+        return shuffledDeck.splice(0, count);
+      }
+
+      // ==================== MATCH ENGINE ====================
+      function clearAllTimers() {
+        if (turnTimer) { clearInterval(turnTimer); turnTimer = null; }
+        if (wordPickerTimer) { clearInterval(wordPickerTimer); wordPickerTimer = null; }
+        if (discoveryTimer) { clearInterval(discoveryTimer); discoveryTimer = null; }
+        botTimers.forEach(id => clearTimeout(id));
+        botTimers = [];
+      }
+
+      function startMatch(opts) {
+        clearAllTimers();
+        const cfg = opts || {};
+        lastMatchConfig = {
+          roomName: cfg.roomName || null,
+          rounds: cfg.rounds || 3,
+          turnDuration: cfg.turnDuration || 55,
+          friendNames: Array.isArray(cfg.friendNames) ? cfg.friendNames.slice() : null,
+          customWords: Array.isArray(cfg.customWords) ? cfg.customWords.slice() : [],
+          topicVibeId: cfg.topicVibeId || selectedTopicVibe.id
+        };
+        const playerName = playerNameInput.value.trim() || 'Player';
+        saveProfile();
+
+        totalRounds = cfg.rounds || 3;
+        turnDuration = cfg.turnDuration || 55;
+        const activeTopic = TOPIC_VIBES.find(v => v.id === (cfg.topicVibeId || selectedTopicVibe.id)) || TOPIC_VIBES[0];
+        activeRoomTitle = cfg.roomName || (activeTopic.deck ? activeTopic.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)]);
+        activeWordBank = buildWordBank(cfg.customWords || [], activeTopic.id);
+        refillShuffledDeck();
+
+        const peerNames = (cfg.friendNames && cfg.friendNames.length)
+          ? cfg.friendNames
+          : ['Aarav', 'Meera', 'Kian'];
+
+        players = [
+          { id: 'you', name: playerName, level: userLevel, score: 0, karma: 100, sigil: selectedSigil, isHuman: true, guessed: false }
+        ];
+
+        const otherSigils = SIGILS.filter(s => s.id !== selectedSigil.id);
+        peerNames.slice(0, 7).forEach((nm, idx) => {
+          players.push({
+            id: 'p_' + (idx + 1),
+            name: nm,
+            level: Math.max(1, userLevel + ((idx % 3) - 1)),
+            score: 0,
+            karma: 94 + (idx % 6),
+            sigil: otherSigils[idx % otherSigils.length],
+            isHuman: false,
+            guessed: false
+          });
+        });
+
+        mutedPlayerIds.clear();
+        kickVotes = {};
+        currentRound = 1;
+        drawerIndex = 0;
+        chatFeed.innerHTML = '';
+
+        lobbyScreen.classList.add('hidden');
+        createRoomModal.classList.add('hidden');
+        podiumModal.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+        hudRoomTitle.textContent = activeRoomTitle;
+        SFX.join();
+
+        requestAnimationFrame(() => {
+          syncViewportHeight();
+          renderPalette();
+          renderSizes();
+          renderXp();
+          addChat('Studio', 'Entered ' + activeRoomTitle + ' (' + roomCode + ') · ' + totalRounds + ' rounds!', 'system');
+          beginTurn();
+        });
+      }
+
+      function updateStumpedButtonVisibility() {
+        if (!turnActive || isUsersTurn() || userGuessedThisTurn || timerSeconds <= 10) {
+          stumpedWrap.classList.add('hidden');
+          return;
+        }
+        const otherGuessers = players.filter((p, idx) => idx !== drawerIndex && p.id !== mpMyPlayerId);
+        const allOthersGuessed = otherGuessers.length > 0 && otherGuessers.every(p => p.guessed);
+        if (allOthersGuessed) {
+          stumpedWrap.classList.remove('hidden');
+          if (window.lucide) window.lucide.createIcons();
+        } else {
+          stumpedWrap.classList.add('hidden');
+        }
+      }
+
+      function beginTurn() {
+        clearAllTimers();
+        turnActive = false;
+        userGuessedThisTurn = false;
+        strokes = [];
+        revealedIndices.clear();
+        stumpedWrap.classList.add('hidden');
+        players.forEach(p => { p.guessed = false; });
+        redrawAllStrokes();
+
+        if (drawerIndex >= players.length) drawerIndex = 0;
+        const drawer = players[drawerIndex];
+        roundBadge.textContent = 'Round ' + currentRound + '/' + totalRounds;
+        renderPlayers();
+
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'TURN_START', currentRound, drawerIndex, players, turnDuration });
+        }
+
+        if (drawer.id === mpMyPlayerId) {
+          drawingToolbar.classList.remove('hidden');
+          warmthBar.classList.add('hidden');
+          guessInput.disabled = true;
+          guessInput.placeholder = 'You are drawing this turn...';
+          drawerBannerText.textContent = 'Your turn to draw';
+
+          if (mpMode !== 'client') {
+            showWordPickerModal(drawUniqueWords(3));
+          }
+        } else if (drawer.isRemoteHuman) {
+          drawingToolbar.classList.add('hidden');
+          warmthBar.classList.remove('hidden');
+          guessInput.disabled = false;
+          guessInput.placeholder = 'Waiting for ' + drawer.name + ' to pick a word...';
+          drawerBannerText.textContent = drawer.name + ' is choosing a word...';
+          wordPromptDisplay.textContent = '• • •';
+          inlineWordDisplay.textContent = '• • •';
+
+          if (mpMode === 'host') {
+            const choices = drawUniqueWords(3);
+            mpSendToPlayer(drawer.id, { type: 'WORD_CHOICES', choices });
+          }
+        } else {
+          // AI bot turn (only when user opted into AI fill)
+          drawingToolbar.classList.add('hidden');
+          warmthBar.classList.remove('hidden');
+          guessInput.disabled = false;
+          guessInput.placeholder = 'Guess ' + drawer.name + '’s drawing...';
+          drawerBannerText.textContent = drawer.name + ' is sketching...';
+
+          if (mpMode !== 'client') {
+            const choice = drawUniqueWords(1)[0];
+            launchActiveTurn(choice);
+            animatePeerDrawing(choice, drawer);
+          }
+        }
+      }
+
+      function showWordPickerModal(choices) {
+        wordChoicesGrid.innerHTML = '';
+        choices.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full p-3.5 rounded-2xl card-box hover:border-blue-500 flex items-center justify-between transition-all text-left';
+          btn.innerHTML = '<div><div class="font-bold text-base txt-primary">' + escapeHtml(item.word) + '</div><div class="text-[11px] txt-muted">' + escapeHtml(item.deck) + '</div></div><span class="text-xs font-bold text-blue-400">Draw →</span>';
+          btn.addEventListener('click', () => {
+            if (wordPickerTimer) { clearInterval(wordPickerTimer); wordPickerTimer = null; }
+            SFX.select();
+            wordPickerModal.classList.add('hidden');
+            if (mpMode === 'client') {
+              mpSendToHost({ type: 'WORD_PICKED', wordObj: item });
+            } else {
+              launchActiveTurn(item);
+            }
+          });
+          wordChoicesGrid.appendChild(btn);
+        });
+
+        let pickLeft = 12;
+        wordPickerTimerText.textContent = pickLeft + 's';
+        wordPickerBar.style.width = '100%';
+        wordPickerModal.classList.remove('hidden');
+
+        wordPickerTimer = setInterval(() => {
+          pickLeft -= 1;
+          wordPickerTimerText.textContent = Math.max(0, pickLeft) + 's';
+          wordPickerBar.style.width = Math.max(0, (pickLeft / 12) * 100) + '%';
+          if (pickLeft <= 3 && pickLeft > 0) SFX.tick();
+          if (pickLeft <= 0) {
+            clearInterval(wordPickerTimer);
+            wordPickerTimer = null;
+            wordPickerModal.classList.add('hidden');
+            const autoPick = choices[Math.floor(Math.random() * choices.length)];
+            if (mpMode === 'client') {
+              mpSendToHost({ type: 'WORD_PICKED', wordObj: autoPick });
+            } else {
+              addChat('Studio', 'Auto-selected "' + autoPick.word + '" so your turn starts right away!', 'hint');
+              launchActiveTurn(autoPick);
+            }
+          }
+        }, 1000);
+      }
+
+      function launchActiveTurn(wordObj) {
+        activeWordObj = wordObj;
+        turnActive = true;
+        timerSeconds = turnDuration;
+        const drawer = players[drawerIndex];
+        if (!isUsersTurn()) {
+          guessInput.placeholder = 'Guess ' + drawer.name + '’s drawing...';
+          drawerBannerText.textContent = drawer.name + ' is sketching...';
+        }
+        updateWordDisplay();
+        updateTimerUi();
+        updateStumpedButtonVisibility();
+
+        addChat('Studio', drawer.name + ' is drawing now!', 'system');
+
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'TURN_ACTIVE', wordObj, turnDuration, drawerIndex });
+        }
+
+        if (mpMode !== 'client') {
+          turnTimer = setInterval(() => {
+            if (!turnActive) return;
+            timerSeconds -= 1;
+            updateTimerUi();
+            updateStumpedButtonVisibility();
+
+            if (timerSeconds === Math.floor(turnDuration * 0.65) || timerSeconds === Math.floor(turnDuration * 0.35)) {
+              revealOneLetterHint();
+            }
+
+            if (mpMode === 'host') {
+              mpBroadcast({ type: 'TIMER_SYNC', timerSeconds, revealed: Array.from(revealedIndices) });
+            }
+
+            if (timerSeconds <= 0) {
+              finishTurn('Time is up!');
+            }
+          }, 1000);
+        }
+      }
+
+      function updateWordDisplay() {
+        if (!activeWordObj) return;
+        let text = '';
+        if (isUsersTurn() || userGuessedThisTurn) {
+          text = activeWordObj.word;
+        } else {
+          text = activeWordObj.word.split('').map((ch, idx) => {
+            if (ch === ' ') return '  ';
+            return revealedIndices.has(idx) ? ch : '_';
+          }).join(' ');
+        }
+        wordPromptDisplay.textContent = text;
+        inlineWordDisplay.textContent = text;
+      }
+
+      function revealOneLetterHint() {
+        if (!activeWordObj) return;
+        const hidden = [];
+        for (let i = 0; i < activeWordObj.word.length; i++) {
+          if (activeWordObj.word[i] !== ' ' && !revealedIndices.has(i)) hidden.push(i);
+        }
+        if (hidden.length > 2) {
+          const pick = hidden[Math.floor(Math.random() * hidden.length)];
+          revealedIndices.add(pick);
+          updateWordDisplay();
+          SFX.close();
+        }
+      }
+
+      function animatePeerDrawing(wordObj, drawer) {
+        let stepDelay = 650;
+        wordObj.art.forEach((part) => {
+          const tId = setTimeout(() => {
+            if (!turnActive) return;
+            const animatedStroke = { tool: 'pen', color: part.color, size: part.size, points: [] };
+            strokes.push(animatedStroke);
+            part.pts.forEach((pt, pIdx) => {
+              const ptTimer = setTimeout(() => {
+                if (!turnActive) return;
+                animatedStroke.points.push({ nx: pt[0], ny: pt[1] });
+                redrawAllStrokes();
+              }, pIdx * 170);
+              botTimers.push(ptTimer);
+            });
+          }, stepDelay);
+          botTimers.push(tId);
+          stepDelay += Math.max(850, part.pts.length * 210 + 300);
+        });
+
+        const otherBots = players.filter(p => !p.isHuman && p.id !== drawer.id);
+        otherBots.forEach((bot, idx) => {
+          const guessDelay = 7500 + idx * 5500 + Math.floor(Math.random() * 3000);
+          const gTimer = setTimeout(() => {
+            if (!turnActive || bot.guessed || !players.includes(bot)) return;
+            bot.guessed = true;
+            bot.score += 110 + timerSeconds;
+            drawer.score += 40;
+            if (!mutedPlayerIds.has(bot.id)) {
+              addChat(bot.name, 'guessed the word!', 'success');
+            }
+            SFX.correct();
+            renderPlayers();
+            updateStumpedButtonVisibility();
+            checkAllGuessed();
+          }, guessDelay);
+          botTimers.push(gTimer);
+        });
+      }
+
+      function maybeTriggerPeerGuesses() {
+        if (!turnActive || !isUsersTurn()) return;
+        const unguessedBots = players.filter(p => !p.isHuman && !p.guessed);
+        if (unguessedBots.length === 0) return;
+        if (strokes.length === 2 || strokes.length === 4 || strokes.length === 6) {
+          const bot = unguessedBots[0];
+          const t = setTimeout(() => {
+            if (!turnActive || bot.guessed || !players.includes(bot)) return;
+            bot.guessed = true;
+            bot.score += 100 + timerSeconds;
+            players[0].score += 65;
+            if (!mutedPlayerIds.has(bot.id)) {
+              addChat(bot.name, 'guessed "' + activeWordObj.word + '"! (+15 Clarity XP)', 'success');
+            }
+            SFX.correct();
+            addXp(15);
+            spawnToast(bot.name + ' sent ✨ Clean Sketch');
+            renderPlayers();
+            checkAllGuessed();
+          }, 850 + Math.random() * 800);
+          botTimers.push(t);
+        }
+      }
+
+      function checkAllGuessed() {
+        const guessers = players.filter((_, idx) => idx !== drawerIndex);
+        if (guessers.length > 0 && guessers.every(p => p.guessed)) {
+          finishTurn('Everyone guessed it!');
+        }
+      }
+
+      function finishTurn(reason) {
+        if (!turnActive) return;
+        clearAllTimers();
+        turnActive = false;
+        stumpedWrap.classList.add('hidden');
+        modalWordTitle.textContent = activeWordObj.word;
+        modalDeckSub.textContent = activeWordObj.deck;
+        modalFactBody.textContent = activeWordObj.fact;
+        turnSummaryBadge.textContent = reason;
+
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'TURN_END', reason, wordObj: activeWordObj, players });
+        }
+
+        // Strictly 5-second auto-closing Discovery Card for everyone
+        let left = 5;
+        discoveryCountdownText.textContent = left + 's';
+        discoveryProgressBar.style.width = '100%';
+        discoveryModal.classList.remove('hidden');
+        SFX.discovery();
+
+        discoveryTimer = setInterval(() => {
+          left -= 1;
+          discoveryCountdownText.textContent = Math.max(0, left) + 's';
+          discoveryProgressBar.style.width = Math.max(0, (left / 5) * 100) + '%';
+          if (left <= 0) {
+            clearInterval(discoveryTimer);
+            discoveryTimer = null;
+            if (mpMode !== 'client') advanceAfterDiscovery();
+            else discoveryModal.classList.add('hidden');
+          }
+        }, 1000);
+      }
+
+      function advanceAfterDiscovery() {
+        if (discoveryTimer) { clearInterval(discoveryTimer); discoveryTimer = null; }
+        discoveryModal.classList.add('hidden');
+        drawerIndex += 1;
+        if (drawerIndex >= players.length) {
+          drawerIndex = 0;
+          currentRound += 1;
+        }
+        if (currentRound > totalRounds) {
+          showFinalPodium();
+        } else {
+          beginTurn();
+        }
+      }
+
+      function showFinalPodium() {
+        clearAllTimers();
+        const ranked = players.slice().sort((a, b) => b.score - a.score);
+        const winner = ranked[0];
+        document.getElementById('podiumTitle').textContent = totalRounds + ' Rounds Complete!';
+        podiumSubtitle.textContent = winner.name + ' led ' + activeRoomTitle + ' with ' + winner.score + ' pts!';
+        podiumList.innerHTML = '';
+        ranked.forEach((p, idx) => {
+          const medals = ['🥇', '🥈', '🥉', '🎨'];
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3.5 py-2.5 rounded-2xl card-box';
+          row.innerHTML =
+            '<div class="flex items-center gap-2.5">' +
+              '<span class="text-base">' + (medals[idx] || '✨') + '</span>' +
+              '<div class="w-7 h-7 rounded-full bg-gradient-to-br ' + p.sigil.grad + ' text-white text-sm flex items-center justify-center">' + p.sigil.icon + '</div>' +
+              '<div><div class="text-xs font-bold txt-primary">' + escapeHtml(p.name) + '</div><div class="text-[10px] txt-muted">Lv. ' + p.level + '</div></div>' +
+            '</div>' +
+            '<span class="text-sm font-extrabold text-blue-400 mono">' + p.score + ' pts</span>';
+          podiumList.appendChild(row);
+        });
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'PODIUM', players, roomName: activeRoomTitle, totalRounds });
+        }
+        addXp(30);
+        podiumModal.classList.remove('hidden');
+        SFX.victory();
+      }
+
+      // ==================== PLAYER ACTION SHEET & VOTE-TO-KICK ====================
+      function openPlayerActionSheet(player) {
+        SFX.select();
+        const av = document.getElementById('actionAvatar');
+        av.className = 'w-11 h-11 rounded-full bg-gradient-to-br ' + player.sigil.grad + ' text-white text-xl flex items-center justify-center';
+        av.textContent = player.sigil.icon;
+        const isSelf = player.id === mpMyPlayerId;
+        document.getElementById('actionPlayerName').textContent = player.name + (isSelf ? ' (You)' : '');
+        document.getElementById('actionPlayerMeta').textContent = 'Lv. ' + player.level + ' · ' + player.score + ' pts · ' + player.karma + ' Karma';
+
+        const list = document.getElementById('actionButtonsList');
+        list.innerHTML = '';
+
+        if (isSelf) {
+          const selfNote = document.createElement('div');
+          selfNote.className = 'p-3.5 rounded-2xl subtle-box text-xs txt-secondary text-center';
+          selfNote.textContent = 'You are the Studio Host. Keep your Karma high to stay matched with calm creative players!';
+          list.appendChild(selfNote);
+        } else {
+          const isFriend = friendsList.some(f => f.toLowerCase() === player.name.toLowerCase());
+          const isPendingReq = sentRequests.some(f => f.toLowerCase() === player.name.toLowerCase());
+          const isMuted = mutedPlayerIds.has(player.id);
+          const votesNeeded = Math.max(2, Math.ceil(players.length / 2));
+          const currentVotes = kickVotes[player.id] ? kickVotes[player.id].size : 0;
+
+          const warmBtn = document.createElement('button');
+          warmBtn.type = 'button';
+          warmBtn.className = 'w-full px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/25 text-xs font-bold flex items-center justify-between';
+          warmBtn.innerHTML = '<span>🙌 Send High-Five (+5 Warmth XP)</span><span>Send</span>';
+          warmBtn.addEventListener('click', () => {
+            SFX.reaction();
+            addXp(5);
+            spawnToast('High-fived ' + player.name + '!');
+            addChat('Studio', players[0].name + ' sent a warm High-Five to ' + player.name + '!', 'system');
+            playerActionModal.classList.add('hidden');
+          });
+          list.appendChild(warmBtn);
+
+          const friendBtn = document.createElement('button');
+          friendBtn.type = 'button';
+          friendBtn.className = 'w-full px-4 py-2.5 rounded-xl card-box hover:border-blue-500 txt-primary text-xs font-bold flex items-center justify-between';
+          const reqLabel = isFriend ? '💙 Already Friends' : (isPendingReq ? '⏳ Friend Request Sent' : '🤝 Send Friend Request');
+          const reqRight = isFriend ? 'Friends' : (isPendingReq ? 'Pending' : 'Send');
+          friendBtn.innerHTML = '<span>' + reqLabel + '</span><span class="text-blue-400">' + reqRight + '</span>';
+          friendBtn.addEventListener('click', () => {
+            if (!isFriend && !isPendingReq) {
+              sendFriendRequestByName(player.name, true, player.id);
+              addChat('Studio', 'Sent a friend request to ' + player.name + '!', 'system');
+            } else {
+              SFX.tap();
+            }
+            playerActionModal.classList.add('hidden');
+          });
+          list.appendChild(friendBtn);
+
+          const muteBtn = document.createElement('button');
+          muteBtn.type = 'button';
+          muteBtn.className = 'w-full px-4 py-2.5 rounded-xl card-box hover:border-slate-500 txt-secondary text-xs font-bold flex items-center justify-between';
+          muteBtn.innerHTML = '<span>' + (isMuted ? '🔊 Unmute Chat' : '🔇 Mute Player Chat') + '</span><span>' + (isMuted ? 'Muted' : 'Mute') + '</span>';
+          muteBtn.addEventListener('click', () => {
+            SFX.tap();
+            if (isMuted) mutedPlayerIds.delete(player.id);
+            else mutedPlayerIds.add(player.id);
+            showBannerToast(isMuted ? 'Unmuted ' + player.name : 'Muted ' + player.name);
+            playerActionModal.classList.add('hidden');
+          });
+          list.appendChild(muteBtn);
+
+          const kickBtn = document.createElement('button');
+          kickBtn.type = 'button';
+          kickBtn.className = 'w-full px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/25 text-xs font-bold flex items-center justify-between';
+          kickBtn.innerHTML = '<span>🚫 Vote to Kick (Rule Breaker)</span><span class="mono">' + currentVotes + '/' + votesNeeded + '</span>';
+          kickBtn.addEventListener('click', () => {
+            castKickVote(player);
+            playerActionModal.classList.add('hidden');
+          });
+          list.appendChild(kickBtn);
+        }
+
+        playerActionModal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function castKickVote(target) {
+        if (!kickVotes[target.id]) kickVotes[target.id] = new Set();
+        kickVotes[target.id].add('you');
+        const votesNeeded = Math.max(2, Math.ceil(players.length / 2));
+        SFX.warn();
+        addChat('Safety', players[0].name + ' voted to kick ' + target.name + ' (' + kickVotes[target.id].size + '/' + votesNeeded + ').', 'warn');
+
+        if (kickVotes[target.id].size < votesNeeded && players.length > 2) {
+          setTimeout(() => {
+            if (!players.includes(target)) return;
+            kickVotes[target.id].add('peer_consensus');
+            addChat('Safety', 'Room majority reached (' + kickVotes[target.id].size + '/' + votesNeeded + '). ' + target.name + ' was removed for breaking rules.', 'warn');
+            removePlayerFromRoom(target.id);
+          }, 1200);
+        } else if (kickVotes[target.id].size >= votesNeeded) {
+          removePlayerFromRoom(target.id);
+        }
+      }
+
+      function removePlayerFromRoom(playerId) {
+        const idx = players.findIndex(p => p.id === playerId);
+        if (idx === -1) return;
+        const wasDrawer = idx === drawerIndex;
+        players.splice(idx, 1);
+        SFX.leave();
+        if (idx < drawerIndex) drawerIndex -= 1;
+        if (drawerIndex >= players.length) drawerIndex = 0;
+        renderPlayers();
+        if (players.length < 2) {
+          addChat('Studio', 'Not enough players left to continue — wrapping up the match!', 'system');
+          showFinalPodium();
+          return;
+        }
+        if (wasDrawer && turnActive) {
+          finishTurn('Drawer left the room');
+        } else {
+          updateStumpedButtonVisibility();
+          checkAllGuessed();
+        }
+      }
+
+      // ==================== FUZZY MATCH GUESSING ====================
+      function levenshtein(a, b) {
+        const m = a.length, n = b.length;
+        const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+          for (let j = 1; j <= n; j++) {
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          }
+        }
+        return dp[m][n];
+      }
+
+      function processPlayerGuess(playerId, raw) {
+        const clean = String(raw || '').trim();
+        const guesser = players.find(p => p.id === playerId);
+        if (!clean || !turnActive || !guesser || guesser.guessed || players[drawerIndex].id === playerId) return;
+        const lower = clean.toLowerCase();
+
+        if (PROFANITY.some(bad => lower.includes(bad))) {
+          if (playerId === mpMyPlayerId) {
+            addChat('Safe Chat', 'Message filtered to keep the studio calm.', 'warn');
+            SFX.warn();
+          } else {
+            mpSendToPlayer(playerId, { type: 'CHAT_MSG', sender: 'Safe Chat', text: 'Message filtered to keep the studio calm.', chatType: 'warn' });
+          }
+          return;
+        }
+
+        const candidates = [activeWordObj.word.toLowerCase(), ...activeWordObj.aliases];
+        for (const c of candidates) {
+          const dist = levenshtein(lower, c);
+          if (lower === c || (dist === 1 && c.length >= 5)) {
+            guesser.guessed = true;
+            const pts = 120 + timerSeconds * 2;
+            guesser.score += pts;
+            players[drawerIndex].score += 45;
+
+            if (playerId === mpMyPlayerId) {
+              userGuessedThisTurn = true;
+              updateWordDisplay();
+              updateStumpedButtonVisibility();
+              addXp(20);
+            }
+            const msgText = (dist === 1 ? 'Typo forgiven! ' : '') + 'guessed the word! (+' + pts + ' pts)';
+            addChat(guesser.name, msgText, 'success');
+            SFX.correct();
+            renderPlayers();
+
+            if (mpMode === 'host') {
+              mpBroadcast({ type: 'CHAT_MSG', sender: guesser.name, text: msgText, chatType: 'success' });
+              mpBroadcast({ type: 'PLAYER_GUESSED', playerId, players });
+            }
+            checkAllGuessed();
+            return;
+          }
+          if (dist === 2 && c.length >= 5) {
+            if (playerId === mpMyPlayerId) {
+              addChat(guesser.name, '"' + clean + '" — super close!', 'hint');
+              SFX.close();
+            } else {
+              mpSendToPlayer(playerId, { type: 'CHAT_MSG', sender: guesser.name, text: '"' + clean + '" — super close!', chatType: 'hint' });
+            }
+            return;
+          }
+        }
+
+        addChat(guesser.name, clean, 'normal');
+        SFX.tap();
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'CHAT_MSG', sender: guesser.name, text: clean, chatType: 'normal' });
+        }
+      }
+
+      function handleGuess(raw) {
+        const clean = raw.trim();
+        if (!clean || !turnActive || isUsersTurn() || userGuessedThisTurn) return;
+        if (mpMode === 'client') {
+          mpSendToHost({ type: 'GUESS_SUBMIT', text: clean });
+          return;
+        }
+        processPlayerGuess(mpMyPlayerId, clean);
+      }
+
+      // ==================== UI HELPERS ====================
+      function updateTimerUi() {
+        const secs = Math.max(0, timerSeconds);
+        timerText.textContent = secs;
+        inlineTimerPill.textContent = secs + 's';
+        const total = 94.25;
+        timerRing.setAttribute('stroke-dashoffset', (total * (1 - secs / turnDuration)).toFixed(1));
+      }
+
+      function addChat(sender, text, type) {
+        const el = document.createElement('div');
+        let cls = 'px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs leading-snug border ';
+        if (type === 'success') cls += 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25 font-semibold';
+        else if (type === 'hint') cls += 'bg-amber-500/10 text-amber-400 border-amber-500/25 font-medium';
+        else if (type === 'warn') cls += 'bg-rose-500/10 text-rose-400 border-rose-500/25 font-medium';
+        else if (type === 'system') cls += 'bg-blue-500/10 text-blue-400 border-blue-500/25 font-semibold';
+        else cls += 'card-box txt-secondary';
+        el.className = cls;
+        el.innerHTML = '<span class="font-bold mr-1">' + escapeHtml(sender) + ':</span><span>' + escapeHtml(text) + '</span>';
+        chatFeed.appendChild(el);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      }
+
+      function spawnToast(text) {
+        const el = document.createElement('div');
+        el.className = 'reaction-toast px-3 py-1 rounded-full glass-strong text-[11px] font-bold txt-primary';
+        el.textContent = text;
+        reactionOverlay.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+
+      function showBannerToast(msg) {
+        toastBanner.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        setTimeout(() => toastBanner.classList.add('hidden'), 2200);
+      }
+
+      function renderPlayers() {
+        playerStrip.innerHTML = '';
+        players.forEach((p, idx) => {
+          const isCurrDrawer = idx === drawerIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 flex items-center gap-2 px-2.5 py-1 rounded-xl card-box hover:border-blue-500/60 transition-all text-left ' +
+            (p.guessed ? 'border-emerald-500/45 bg-emerald-500/10 ' : '') +
+            (isCurrDrawer ? 'border-blue-500/70 ring-1 ring-blue-500/30 ' : '');
+          btn.innerHTML =
+            '<div class="w-6 h-6 rounded-full bg-gradient-to-br ' + p.sigil.grad + ' text-white text-xs flex items-center justify-center shrink-0">' + p.sigil.icon + '</div>' +
+            '<div class="leading-none">' +
+              '<div class="text-[11px] font-bold txt-primary flex items-center gap-1">' +
+                '<span>' + escapeHtml(p.name) + '</span>' +
+                (isCurrDrawer ? '<span>✏️</span>' : '') +
+                (p.guessed ? '<span class="text-emerald-400">✓</span>' : '') +
+              '</div>' +
+              '<div class="text-[10px] txt-muted mt-0.5 mono">' + p.score + ' pts · Lv.' + p.level + '</div>' +
+            '</div>';
+          btn.addEventListener('click', () => openPlayerActionSheet(p));
+          playerStrip.appendChild(btn);
+        });
+      }
+
+      function renderPalette() {
+        colorPalette.innerHTML = '';
+        SWATCHES.forEach(hex => {
+          const disp = (isDark && hex === '#0f172a') ? '#f8fafc' : hex;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('aria-label', 'Color ' + hex);
+          b.className = 'w-5 h-5 sm:w-6 sm:h-6 rounded-full transition-transform border border-white/20 ' + (activeColor === hex && activeTool !== 'eraser' ? 'swatch-active' : '');
+          b.style.backgroundColor = disp;
+          b.addEventListener('click', () => {
+            activeColor = hex;
+            SFX.tap();
+            if (activeTool === 'eraser') setTool('pen');
+            renderPalette();
+          });
+          colorPalette.appendChild(b);
+        });
+      }
+
+      function renderSizes() {
+        sizeSelector.innerHTML = '';
+        SIZES.forEach(sz => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'w-6 h-6 rounded-lg flex items-center justify-center ' + (activeSize === sz ? 'card-box shadow-sm' : '');
+          const d = Math.max(4, Math.min(13, sz * 0.65));
+          b.innerHTML = '<span class="rounded-full block" style="width:' + d + 'px;height:' + d + 'px;background:var(--text-primary);"></span>';
+          b.addEventListener('click', () => { activeSize = sz; SFX.tap(); renderSizes(); });
+          sizeSelector.appendChild(b);
+        });
+      }
+
+      function setTool(t) {
+        activeTool = t;
+        SFX.tap();
+        const map = {
+          pen: document.getElementById('toolPenBtn'),
+          highlighter: document.getElementById('toolHighlightBtn'),
+          eraser: document.getElementById('toolEraserBtn')
+        };
+        Object.entries(map).forEach(([k, el]) => {
+          el.className = k === t ? 'w-7 h-7 rounded-lg flex items-center justify-center bg-blue-600 text-white' : 'w-7 h-7 rounded-lg flex items-center justify-center txt-secondary';
+        });
+        renderPalette();
+      }
+
+      function getShareableRoomUrl() {
+        try {
+          if (window.location && window.location.protocol && window.location.protocol.startsWith('http')) {
+            const u = new URL(window.location.href);
+            u.searchParams.set('room', roomCode);
+            return u.toString();
+          }
+        } catch (_) {}
+        return 'https://looma.play/?room=' + roomCode;
+      }
+
+      function copyRoomInvite() {
+        SFX.select();
+        const link = getShareableRoomUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(() => showBannerToast('Room link copied: ' + roomCode)).catch(() => fallbackCopy(link));
+        } else {
+          fallbackCopy(link);
+        }
+      }
+
+      function fallbackCopy(txt) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        showBannerToast('Invite copied: ' + roomCode);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      // ==================== FRIENDS, SQUAD & 3-WAY MATCHMAKING ENGINE ====================
+      const friendsModal = document.getElementById('friendsModal');
+      const matchmakingModal = document.getElementById('matchmakingModal');
+      const roomLobbyModal = document.getElementById('roomLobbyModal');
+
+      function getSigilForName(name) {
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 997;
+        return SIGILS[hash % SIGILS.length];
+      }
+
+      function updateFriendsBadge() {
+        const badge = document.getElementById('friendsMenuBadge');
+        if (incomingRequests.length > 0) {
+          badge.textContent = friendsList.length + '+' + incomingRequests.length;
+          badge.className = 'inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold mono';
+        } else {
+          badge.textContent = String(friendsList.length);
+          badge.className = 'inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold mono';
+        }
+        document.getElementById('friendsTabCount').textContent = String(friendsList.length);
+        document.getElementById('requestsTabCount').textContent = String(incomingRequests.length + sentRequests.length);
+      }
+
+      function setLobbyMode(mode) {
+        activeLobbyMode = mode;
+        const tabs = {
+          random: document.getElementById('modeTabRandom'),
+          squad: document.getElementById('modeTabSquad'),
+          room: document.getElementById('modeTabRoom')
+        };
+        const panels = {
+          random: document.getElementById('panelModeRandom'),
+          squad: document.getElementById('panelModeSquad'),
+          room: document.getElementById('panelModeRoom')
+        };
+        Object.keys(tabs).forEach(k => {
+          const active = k === mode;
+          tabs[k].className = 'mode-tab py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1 ' +
+            (active ? 'bg-blue-600 text-white shadow-sm' : 'txt-secondary hover:txt-primary');
+          panels[k].classList.toggle('hidden', !active);
+        });
+        if (mode === 'squad') renderSquadSlots();
+      }
+
+      function renderSquadSlots() {
+        const grid = document.getElementById('squadSlotsGrid');
+        const myName = playerNameInput.value.trim() || 'You';
+        grid.innerHTML = '';
+
+        // Slot 1: You
+        const selfSlot = document.createElement('div');
+        selfSlot.className = 'rounded-xl card-box p-2 flex flex-col items-center gap-1 text-center border-blue-500/50';
+        selfSlot.innerHTML =
+          '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + selectedSigil.grad + ' text-white text-sm flex items-center justify-center">' + selectedSigil.icon + '</div>' +
+          '<div class="text-[10px] font-bold txt-primary truncate w-full">' + escapeHtml(myName) + '</div>';
+        grid.appendChild(selfSlot);
+
+        // Slots 2-4: Invited teammates or + Invite
+        for (let i = 0; i < 3; i++) {
+          const friendName = squadMembers[i];
+          if (friendName) {
+            const sig = getSigilForName(friendName);
+            const slot = document.createElement('button');
+            slot.type = 'button';
+            slot.title = 'Tap to remove ' + friendName;
+            slot.className = 'relative rounded-xl card-box p-2 flex flex-col items-center gap-1 text-center hover:border-rose-500/60 transition-colors';
+            slot.innerHTML =
+              '<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">×</span>' +
+              '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-sm flex items-center justify-center">' + sig.icon + '</div>' +
+              '<div class="text-[10px] font-bold txt-primary truncate w-full">' + escapeHtml(friendName) + '</div>';
+            slot.addEventListener('click', () => {
+              SFX.leave();
+              squadMembers = squadMembers.filter(n => n !== friendName);
+              renderSquadSlots();
+            });
+            grid.appendChild(slot);
+          } else {
+            const empty = document.createElement('button');
+            empty.type = 'button';
+            empty.className = 'rounded-xl border border-dashed border-[var(--glass-border)] hover:border-blue-500 p-2 flex flex-col items-center justify-center gap-1 text-center transition-colors';
+            empty.innerHTML =
+              '<div class="w-8 h-8 rounded-full subtle-box flex items-center justify-center txt-muted text-sm font-bold">+</div>' +
+              '<div class="text-[10px] font-semibold txt-muted">Invite</div>';
+            empty.addEventListener('click', () => openFriendsModal('squad'));
+            grid.appendChild(empty);
+          }
+        }
+
+        const totalInSquad = 1 + squadMembers.length;
+        document.getElementById('squadMatchBtnLabel').textContent =
+          totalInSquad === 4 ? 'Launch 4/4 Squad Match' : 'Start Squad Matchmaking (' + totalInSquad + '/4)';
+      }
+
+      function openFriendsModal(context) {
+        friendsModalContext = context || 'squad';
+        SFX.select();
+        renderFriendsModal();
+        friendsModal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function setFriendsTab(tab) {
+        activeFriendsTab = tab;
+        const fBtn = document.getElementById('friendsTabListBtn');
+        const rBtn = document.getElementById('friendsTabReqBtn');
+        const fList = document.getElementById('friendsListContainer');
+        const rList = document.getElementById('requestsListContainer');
+        fBtn.className = 'py-1.5 rounded-lg text-xs font-bold transition-all ' + (tab === 'friends' ? 'bg-blue-600 text-white' : 'txt-secondary hover:txt-primary');
+        rBtn.className = 'py-1.5 rounded-lg text-xs font-bold transition-all ' + (tab === 'requests' ? 'bg-blue-600 text-white' : 'txt-secondary hover:txt-primary');
+        fList.classList.toggle('hidden', tab !== 'friends');
+        rList.classList.toggle('hidden', tab !== 'requests');
+      }
+
+      function sendFriendRequestByName(rawName, silentSwitch, targetPlayerId) {
+        const clean = String(rawName || '').trim().slice(0, 16);
+        if (!clean) return;
+        const myName = (playerNameInput.value.trim() || 'Player');
+        if (clean.toLowerCase() === myName.toLowerCase()) {
+          showBannerToast('That is your own studio name!');
+          return;
+        }
+        if (friendsList.some(f => f.toLowerCase() === clean.toLowerCase())) {
+          showBannerToast(clean + ' is already in your Friends List!');
+          return;
+        }
+        if (sentRequests.some(f => f.toLowerCase() === clean.toLowerCase())) {
+          showBannerToast('Request already sent to ' + clean);
+          return;
+        }
+        sentRequests.unshift(clean);
+        saveProfile();
+        SFX.select();
+        updateFriendsBadge();
+        renderFriendsModal();
+        if (!silentSwitch) setFriendsTab('requests');
+        showBannerToast('Friend request sent to ' + clean + '!');
+
+        // Deliver live over WebRTC if target is in the current multiplayer room
+        if (targetPlayerId && mpMode === 'host') {
+          mpSendToPlayer(targetPlayerId, { type: 'FRIEND_REQ', fromName: myName });
+        } else if (targetPlayerId && mpMode === 'client') {
+          mpSendToHost({ type: 'FRIEND_REQ', fromName: myName, targetId: targetPlayerId });
+        }
+      }
+
+      function renderFriendsModal() {
+        updateFriendsBadge();
+        const fList = document.getElementById('friendsListContainer');
+        const rList = document.getElementById('requestsListContainer');
+        fList.innerHTML = '';
+        rList.innerHTML = '';
+
+        if (friendsList.length === 0) {
+          fList.innerHTML = '<div class="text-center py-8 text-xs txt-muted">No friends yet. Type a player name above to send a request!</div>';
+        } else {
+          friendsList.forEach(name => {
+            const sig = getSigilForName(name);
+            const inTarget = friendsModalContext === 'room'
+              ? privateRoomState.connectedPeers.some(x => (typeof x === 'string' ? x : x.name) === name)
+              : squadMembers.includes(name);
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-2xl card-box';
+            row.innerHTML =
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                '<div class="relative shrink-0">' +
+                  '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-sm flex items-center justify-center">' + sig.icon + '</div>' +
+                  '<span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--surface-card)]"></span>' +
+                '</div>' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold txt-primary truncate">' + escapeHtml(name) + '</div>' +
+                  '<div class="text-[10px] text-emerald-400 font-semibold">Online · Ready</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" class="invite-friend-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors ' +
+                  (inTarget ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-blue-600 hover:bg-blue-700 text-white') + '">' +
+                  (inTarget ? (friendsModalContext === 'room' ? 'In Room ✓' : 'In Squad ✓') : (friendsModalContext === 'room' ? '+ Room' : '+ Squad')) +
+                '</button>' +
+                '<button type="button" title="Remove friend" class="remove-friend-btn w-7 h-7 rounded-xl subtle-box txt-muted hover:text-rose-400 flex items-center justify-center text-xs font-bold">×</button>' +
+              '</div>';
+
+            row.querySelector('.invite-friend-btn').addEventListener('click', () => {
+              if (friendsModalContext === 'room') {
+                copyRoomInvite();
+                showBannerToast('Room link copied — send it to ' + name + '!');
+              } else {
+                if (inTarget) {
+                  squadMembers = squadMembers.filter(n => n !== name);
+                  SFX.leave();
+                } else if (squadMembers.length < 3) {
+                  squadMembers.push(name);
+                  SFX.join();
+                  setLobbyMode('squad');
+                  showBannerToast(name + ' joined your 4P Squad!');
+                } else {
+                  showBannerToast('Squad is full (4/4 players)');
+                }
+                renderSquadSlots();
+                renderFriendsModal();
+              }
+            });
+
+            row.querySelector('.remove-friend-btn').addEventListener('click', () => {
+              SFX.leave();
+              friendsList = friendsList.filter(n => n !== name);
+              squadMembers = squadMembers.filter(n => n !== name);
+              privateRoomState.connectedPeers = privateRoomState.connectedPeers.filter(n => (typeof n === 'string' ? n : n.name) !== name);
+              saveProfile();
+              renderSquadSlots();
+              renderRoomLobby();
+              renderFriendsModal();
+            });
+
+            fList.appendChild(row);
+          });
+        }
+
+        // Requests tab content
+        if (incomingRequests.length === 0 && sentRequests.length === 0) {
+          rList.innerHTML = '<div class="text-center py-8 text-xs txt-muted">No pending friend requests.</div>';
+        } else {
+          if (incomingRequests.length > 0) {
+            const hdr = document.createElement('div');
+            hdr.className = 'text-[10px] font-bold uppercase tracking-wider txt-muted px-1';
+            hdr.textContent = 'Incoming Requests';
+            rList.appendChild(hdr);
+
+            incomingRequests.forEach(name => {
+              const sig = getSigilForName(name);
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-2xl card-box';
+              row.innerHTML =
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-sm flex items-center justify-center shrink-0">' + sig.icon + '</div>' +
+                  '<div class="min-w-0"><div class="text-xs font-bold txt-primary truncate">' + escapeHtml(name) + '</div><div class="text-[10px] txt-muted">Wants to play together</div></div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                  '<button type="button" class="acc-req-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Accept</button>' +
+                  '<button type="button" class="dec-req-btn px-2 py-1.5 rounded-xl subtle-box txt-muted hover:text-rose-400 text-[11px] font-bold">✕</button>' +
+                '</div>';
+              row.querySelector('.acc-req-btn').addEventListener('click', () => {
+                incomingRequests = incomingRequests.filter(x => x !== name);
+                if (!friendsList.some(f => f.toLowerCase() === name.toLowerCase())) friendsList.unshift(name);
+                saveProfile();
+                SFX.join();
+                showBannerToast(name + ' added to your Friends List!');
+                renderFriendsModal();
+              });
+              row.querySelector('.dec-req-btn').addEventListener('click', () => {
+                incomingRequests = incomingRequests.filter(x => x !== name);
+                saveProfile();
+                SFX.tap();
+                renderFriendsModal();
+              });
+              rList.appendChild(row);
+            });
+          }
+
+          if (sentRequests.length > 0) {
+            const hdr = document.createElement('div');
+            hdr.className = 'text-[10px] font-bold uppercase tracking-wider txt-muted px-1 pt-2';
+            hdr.textContent = 'Sent Requests';
+            rList.appendChild(hdr);
+
+            sentRequests.forEach(name => {
+              const sig = getSigilForName(name);
+              const row = document.createElement('div');
+              row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-2xl card-box';
+              row.innerHTML =
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-sm flex items-center justify-center shrink-0">' + sig.icon + '</div>' +
+                  '<div class="min-w-0"><div class="text-xs font-bold txt-primary truncate">' + escapeHtml(name) + '</div><div class="text-[10px] text-amber-400 font-semibold">Pending acceptance...</div></div>' +
+                '</div>' +
+                '<span class="px-2 py-1 rounded-lg subtle-box text-[10px] font-bold txt-muted">Sent</span>';
+              rList.appendChild(row);
+            });
+          }
+        }
+      }
+
+      // ==================== REAL-TIME PEERJS MULTIPLAYER ENGINE ====================
+      function mpCleanup() {
+        try {
+          if (mpHostConn) { mpHostConn.close(); mpHostConn = null; }
+          mpClientConns.forEach(entry => { try { entry.conn.close(); } catch (_) {} });
+          mpClientConns.clear();
+          if (mpPeer) { mpPeer.destroy(); mpPeer = null; }
+        } catch (_) {}
+        mpMode = 'solo';
+        mpMyPlayerId = 'you';
+      }
+
+      function mpBroadcast(payload, excludePeerId) {
+        if (mpMode !== 'host') return;
+        mpClientConns.forEach((entry, pid) => {
+          if (pid === excludePeerId) return;
+          if (entry.conn && entry.conn.open) {
+            try { entry.conn.send(payload); } catch (_) {}
+          }
+        });
+      }
+
+      function mpSendToPlayer(playerId, payload) {
+        if (mpMode !== 'host') return;
+        mpClientConns.forEach((entry) => {
+          if (entry.player && entry.player.id === playerId && entry.conn && entry.conn.open) {
+            try { entry.conn.send(payload); } catch (_) {}
+          }
+        });
+      }
+
+      function mpSendToHost(payload) {
+        if (mpMode === 'client' && mpHostConn && mpHostConn.open) {
+          try { mpHostConn.send(payload); } catch (_) {}
+        }
+      }
+
+      function mpSendDrawEvent(payload) {
+        if (mpMode === 'host') mpBroadcast(payload);
+        else if (mpMode === 'client') mpSendToHost(payload);
+      }
+
+      function setRoomLiveStatus(text, tone) {
+        const pill = document.getElementById('roomLiveStatusPill');
+        if (!pill) return;
+        pill.textContent = text;
+        if (tone === 'live') pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold';
+        else if (tone === 'err') pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 text-[10px] font-bold';
+        else pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold';
+      }
+
+      function mpSyncLobbyToClients() {
+        if (mpMode !== 'host') return;
+        const myName = playerNameInput.value.trim() || 'Player';
+        const lobbyPeers = [
+          { id: mpMyPlayerId, name: myName, sigil: selectedSigil, level: userLevel, isHost: true },
+          ...Array.from(mpClientConns.values()).map(e => ({
+            id: e.player.id, name: e.player.name, sigil: e.player.sigil, level: e.player.level, isHost: false
+          }))
+        ];
+        privateRoomState.connectedPeers = lobbyPeers.slice(1);
+        renderRoomLobby();
+        mpBroadcast({
+          type: 'LOBBY_STATE',
+          roomCode,
+          roomName: privateRoomState.name,
+          rounds: privateRoomState.rounds,
+          duration: privateRoomState.duration,
+          topicVibeId: selectedTopicVibe.id,
+          peers: lobbyPeers
+        });
+      }
+
+      function mpHandleIncomingHost(peerId, data) {
+        if (!data || !data.type) return;
+        const entry = mpClientConns.get(peerId);
+
+        if (data.type === 'HELLO') {
+          const pName = String(data.name || 'Player').trim().slice(0, 16) || 'Player';
+          const sig = SIGILS.find(s => s.id === (data.sigil && data.sigil.id)) || getSigilForName(pName);
+          const newPlayer = {
+            id: peerId,
+            name: pName,
+            level: Number(data.level) || 1,
+            score: 0,
+            karma: 100,
+            sigil: sig,
+            isHuman: true,
+            isRemoteHuman: true,
+            guessed: false
+          };
+          if (entry) entry.player = newPlayer;
+          SFX.join();
+          showBannerToast(pName + ' connected!');
+          mpSyncLobbyToClients();
+          // If currently in matchmaking modal and 4 players reached, auto-launch!
+          if (!matchmakingModal.classList.contains('hidden')) {
+            renderLiveMatchmakingQueue();
+            if (1 + mpClientConns.size >= 4) {
+              setTimeout(() => launchLiveMultiplayerMatchFromHost(true), 600);
+            }
+          }
+          return;
+        }
+
+        if (!entry || !entry.player) return;
+
+        if (data.type === 'WORD_PICKED' && players[drawerIndex] && players[drawerIndex].id === entry.player.id) {
+          launchActiveTurn(data.wordObj);
+        } else if (data.type === 'STROKE_START') {
+          strokes.push(data.stroke);
+          redrawAllStrokes();
+          mpBroadcast(data, peerId);
+        } else if (data.type === 'STROKE_POINT') {
+          if (strokes.length) {
+            strokes[strokes.length - 1].points.push(data.pt);
+            redrawAllStrokes();
+          }
+          mpBroadcast(data, peerId);
+        } else if (data.type === 'STROKE_SYNC') {
+          if (strokes.length) strokes[strokes.length - 1] = data.stroke;
+          else strokes.push(data.stroke);
+          redrawAllStrokes();
+          mpBroadcast(data, peerId);
+        } else if (data.type === 'STROKE_UNDO') {
+          if (strokes.length) { strokes.pop(); redrawAllStrokes(); }
+          mpBroadcast(data, peerId);
+        } else if (data.type === 'STROKE_CLEAR') {
+          strokes = [];
+          redrawAllStrokes();
+          mpBroadcast(data, peerId);
+        } else if (data.type === 'GUESS_SUBMIT') {
+          processPlayerGuess(entry.player.id, data.text);
+        } else if (data.type === 'REACTION') {
+          SFX.reaction();
+          spawnToast(data.senderName + ' sent ' + data.reaction);
+          mpBroadcast(data, peerId);
+        } else if (data.type === 'STUMPED_REVEAL') {
+          addChat(entry.player.name, 'admitted they were stumped — revealing the word to learn!', 'hint');
+          mpBroadcast({ type: 'CHAT_MSG', sender: entry.player.name, text: 'admitted they were stumped — revealing the word to learn!', chatType: 'hint' });
+          finishTurn('Revealed to Learn ✨');
+        } else if (data.type === 'FRIEND_REQ') {
+          if (data.targetId === mpMyPlayerId) {
+            receiveLiveFriendRequest(data.fromName);
+          } else {
+            mpSendToPlayer(data.targetId, { type: 'FRIEND_REQ', fromName: data.fromName });
+          }
+        }
+      }
+
+      function mpHandleIncomingClient(data) {
+        if (!data || !data.type) return;
+
+        if (data.type === 'LOBBY_STATE') {
+          roomCode = data.roomCode;
+          privateRoomState.name = data.roomName;
+          privateRoomState.rounds = data.rounds;
+          privateRoomState.duration = data.duration;
+          privateRoomState.connectedPeers = data.peers || [];
+          document.getElementById('roomLobbyTitle').textContent = data.roomName;
+          document.getElementById('roomLobbyCodeBadge').textContent = roomCode;
+          document.getElementById('roomLobbyMeta').textContent = data.rounds + ' Rounds · ' + data.duration + 's Draw Time';
+          document.getElementById('roomShareUrlInput').value = getShareableRoomUrl();
+          setRoomLiveStatus('● Live Connected', 'live');
+          if (!matchmakingModal.classList.contains('hidden')) {
+            renderLiveMatchmakingQueue(data.peers);
+          } else {
+            renderRoomLobby();
+          }
+        } else if (data.type === 'MATCH_START') {
+          clearAllTimers();
+          roomLobbyModal.classList.add('hidden');
+          matchmakingModal.classList.add('hidden');
+          createRoomModal.classList.add('hidden');
+          podiumModal.classList.add('hidden');
+          lobbyScreen.classList.add('hidden');
+          gameScreen.classList.remove('hidden');
+
+          totalRounds = data.rounds || 3;
+          turnDuration = data.turnDuration || 55;
+          activeRoomTitle = data.roomName || 'Live Room';
+          players = data.players.map(p => ({
+            ...p,
+            isRemoteHuman: p.id !== mpMyPlayerId
+          }));
+          mutedPlayerIds.clear();
+          kickVotes = {};
+          chatFeed.innerHTML = '';
+          hudRoomTitle.textContent = activeRoomTitle;
+          SFX.join();
+          requestAnimationFrame(() => {
+            syncViewportHeight();
+            renderPalette();
+            renderSizes();
+            renderXp();
+            renderPlayers();
+            addChat('Studio', 'Joined live match in ' + activeRoomTitle + '!', 'system');
+          });
+        } else if (data.type === 'TURN_START') {
+          clearAllTimers();
+          turnActive = false;
+          userGuessedThisTurn = false;
+          strokes = [];
+          revealedIndices.clear();
+          stumpedWrap.classList.add('hidden');
+          currentRound = data.currentRound;
+          drawerIndex = data.drawerIndex;
+          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          roundBadge.textContent = 'Round ' + currentRound + '/' + totalRounds;
+          redrawAllStrokes();
+          renderPlayers();
+          const drawer = players[drawerIndex];
+          if (drawer.id === mpMyPlayerId) {
+            drawingToolbar.classList.remove('hidden');
+            warmthBar.classList.add('hidden');
+            guessInput.disabled = true;
+            guessInput.placeholder = 'You are drawing this turn...';
+            drawerBannerText.textContent = 'Your turn to draw';
+          } else {
+            drawingToolbar.classList.add('hidden');
+            warmthBar.classList.remove('hidden');
+            guessInput.disabled = false;
+            guessInput.placeholder = 'Waiting for ' + drawer.name + ' to pick a word...';
+            drawerBannerText.textContent = drawer.name + ' is choosing a word...';
+            wordPromptDisplay.textContent = '• • •';
+            inlineWordDisplay.textContent = '• • •';
+          }
+        } else if (data.type === 'WORD_CHOICES') {
+          showWordPickerModal(data.choices);
+        } else if (data.type === 'TURN_ACTIVE') {
+          drawerIndex = data.drawerIndex;
+          turnDuration = data.turnDuration;
+          launchActiveTurn(data.wordObj);
+        } else if (data.type === 'TIMER_SYNC') {
+          timerSeconds = data.timerSeconds;
+          if (Array.isArray(data.revealed)) {
+            revealedIndices = new Set(data.revealed);
+            updateWordDisplay();
+          }
+          updateTimerUi();
+          updateStumpedButtonVisibility();
+        } else if (data.type === 'STROKE_START') {
+          strokes.push(data.stroke);
+          redrawAllStrokes();
+        } else if (data.type === 'STROKE_POINT') {
+          if (strokes.length) { strokes[strokes.length - 1].points.push(data.pt); redrawAllStrokes(); }
+        } else if (data.type === 'STROKE_SYNC') {
+          if (strokes.length) strokes[strokes.length - 1] = data.stroke;
+          else strokes.push(data.stroke);
+          redrawAllStrokes();
+        } else if (data.type === 'STROKE_UNDO') {
+          if (strokes.length) { strokes.pop(); redrawAllStrokes(); }
+        } else if (data.type === 'STROKE_CLEAR') {
+          strokes = [];
+          redrawAllStrokes();
+        } else if (data.type === 'CHAT_MSG') {
+          addChat(data.sender, data.text, data.chatType);
+          if (data.chatType === 'success') SFX.correct();
+          else if (data.chatType === 'hint') SFX.close();
+          else if (data.chatType === 'warn') SFX.warn();
+          else SFX.tap();
+        } else if (data.type === 'PLAYER_GUESSED') {
+          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          if (data.playerId === mpMyPlayerId) {
+            userGuessedThisTurn = true;
+            updateWordDisplay();
+            addXp(20);
+          }
+          renderPlayers();
+          updateStumpedButtonVisibility();
+        } else if (data.type === 'REACTION') {
+          SFX.reaction();
+          spawnToast(data.senderName + ' sent ' + data.reaction);
+        } else if (data.type === 'TURN_END') {
+          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          activeWordObj = data.wordObj;
+          renderPlayers();
+          turnActive = true;
+          finishTurn(data.reason);
+        } else if (data.type === 'PODIUM') {
+          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          activeRoomTitle = data.roomName;
+          totalRounds = data.totalRounds;
+          showFinalPodium();
+        } else if (data.type === 'FRIEND_REQ') {
+          receiveLiveFriendRequest(data.fromName);
+        }
+      }
+
+      function receiveLiveFriendRequest(fromName) {
+        if (!fromName) return;
+        if (!friendsList.some(f => f.toLowerCase() === fromName.toLowerCase()) &&
+            !incomingRequests.some(r => r.toLowerCase() === fromName.toLowerCase())) {
+          incomingRequests.unshift(fromName);
+          saveProfile();
+          updateFriendsBadge();
+          renderFriendsModal();
+          SFX.join();
+          showBannerToast(fromName + ' sent you a Friend Request!');
+        }
+      }
+
+      function hostPeerRoom(code, onReady) {
+        mpCleanup();
+        if (typeof Peer === 'undefined') {
+          setRoomLiveStatus('● Offline Mode', 'err');
+          showBannerToast('Multiplayer library unavailable offline.');
+          return;
+        }
+        mpMode = 'host';
+        roomCode = code;
+        const hostPeerId = 'looma-room-' + roomCode.toLowerCase();
+        setRoomLiveStatus('● Creating Live Room...', 'wait');
+
+        try {
+          mpPeer = new Peer(hostPeerId);
+        } catch (_) {
+          setRoomLiveStatus('● Connection Error', 'err');
+          return;
+        }
+
+        mpPeer.on('open', (id) => {
+          mpMyPlayerId = id;
+          setRoomLiveStatus('● Live · Ready for Players', 'live');
+          if (typeof onReady === 'function') onReady(id);
+        });
+
+        mpPeer.on('connection', (conn) => {
+          if (mpClientConns.size >= 7) {
+            conn.on('open', () => conn.close());
+            return;
+          }
+          mpClientConns.set(conn.peer, { conn, player: null });
+          conn.on('data', (data) => mpHandleIncomingHost(conn.peer, data));
+          conn.on('close', () => {
+            const left = mpClientConns.get(conn.peer);
+            mpClientConns.delete(conn.peer);
+            if (left && left.player) {
+              SFX.leave();
+              showBannerToast(left.player.name + ' disconnected');
+              if (!gameScreen.classList.contains('hidden')) {
+                removePlayerFromRoom(left.player.id);
+              } else {
+                mpSyncLobbyToClients();
+                if (!matchmakingModal.classList.contains('hidden')) renderLiveMatchmakingQueue();
+              }
+            }
+          });
+        });
+
+        mpPeer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id') {
+            // Room ID already exists — join it as client if matchmaking!
+            if (typeof onReady === 'function') onReady(null, 'ID_TAKEN');
+          } else {
+            setRoomLiveStatus('● Network Retry...', 'err');
+          }
+        });
+      }
+
+      function joinPeerRoom(code, onConnected) {
+        mpCleanup();
+        if (typeof Peer === 'undefined') {
+          setRoomLiveStatus('● Offline Mode', 'err');
+          showBannerToast('Multiplayer library unavailable offline.');
+          return;
+        }
+        mpMode = 'client';
+        roomCode = code;
+        const targetHostId = 'looma-room-' + roomCode.toLowerCase();
+        setRoomLiveStatus('● Connecting to Host...', 'wait');
+
+        try {
+          mpPeer = new Peer();
+        } catch (_) {
+          setRoomLiveStatus('● Connection Error', 'err');
+          return;
+        }
+
+        mpPeer.on('open', (myId) => {
+          mpMyPlayerId = myId;
+          mpHostConn = mpPeer.connect(targetHostId, { reliable: true });
+          mpHostConn.on('open', () => {
+            setRoomLiveStatus('● Live Connected', 'live');
+            mpHostConn.send({
+              type: 'HELLO',
+              name: playerNameInput.value.trim() || 'Player',
+              sigil: selectedSigil,
+              level: userLevel
+            });
+            SFX.join();
+            if (typeof onConnected === 'function') onConnected(true);
+          });
+          mpHostConn.on('data', (data) => mpHandleIncomingClient(data));
+          mpHostConn.on('close', () => {
+            showBannerToast('Host closed the room.');
+            mpCleanup();
+            roomLobbyModal.classList.add('hidden');
+            matchmakingModal.classList.add('hidden');
+          });
+          mpHostConn.on('error', () => {
+            setRoomLiveStatus('● Room Not Found', 'err');
+            if (typeof onConnected === 'function') onConnected(false);
+          });
+        });
+
+        mpPeer.on('error', () => {
+          setRoomLiveStatus('● Room Not Found', 'err');
+          if (typeof onConnected === 'function') onConnected(false);
+        });
+      }
+
+      function launchLiveMultiplayerMatchFromHost(fillWithBotsIfNeeded) {
+        const myName = playerNameInput.value.trim() || 'Player';
+        const hostPlayer = {
+          id: mpMyPlayerId,
+          name: myName,
+          level: userLevel,
+          score: 0,
+          karma: 100,
+          sigil: selectedSigil,
+          isHuman: true,
+          isRemoteHuman: false,
+          guessed: false
+        };
+        const remotePlayers = Array.from(mpClientConns.values()).filter(e => e.player).map(e => e.player);
+        const allPlayers = [hostPlayer, ...remotePlayers];
+
+        if (fillWithBotsIfNeeded && allPlayers.length < 4) {
+          const used = new Set(allPlayers.map(p => p.name.toLowerCase()));
+          const botPool = RANDOM_POOL_NAMES.filter(n => !used.has(n.toLowerCase()));
+          const otherSigils = SIGILS.filter(s => s.id !== selectedSigil.id);
+          while (allPlayers.length < 4 && botPool.length) {
+            const bName = botPool.shift();
+            allPlayers.push({
+              id: 'bot_' + allPlayers.length,
+              name: bName + ' (AI)',
+              level: Math.max(1, userLevel),
+              score: 0,
+              karma: 98,
+              sigil: otherSigils[allPlayers.length % otherSigils.length],
+              isHuman: false,
+              isRemoteHuman: false,
+              guessed: false
+            });
+          }
+        }
+
+        if (allPlayers.length < 2) {
+          showBannerToast('Wait for at least 1 player to connect!');
+          return;
+        }
+
+        clearAllTimers();
+        saveProfile();
+        totalRounds = privateRoomState.rounds || 3;
+        turnDuration = privateRoomState.duration || 60;
+        const activeTopic = TOPIC_VIBES.find(v => v.id === selectedTopicVibe.id) || TOPIC_VIBES[0];
+        activeRoomTitle = privateRoomState.name || (activeTopic.deck ? activeTopic.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)]);
+        activeWordBank = buildWordBank(privateRoomState.customWords || [], activeTopic.id);
+        refillShuffledDeck();
+        players = allPlayers;
+        mutedPlayerIds.clear();
+        kickVotes = {};
+        currentRound = 1;
+        drawerIndex = 0;
+        chatFeed.innerHTML = '';
+
+        lastMatchConfig = {
+          roomName: activeRoomTitle,
+          rounds: totalRounds,
+          turnDuration,
+          customWords: privateRoomState.customWords || [],
+          topicVibeId: activeTopic.id,
+          isLiveHost: true
+        };
+
+        roomLobbyModal.classList.add('hidden');
+        matchmakingModal.classList.add('hidden');
+        createRoomModal.classList.add('hidden');
+        podiumModal.classList.add('hidden');
+        lobbyScreen.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+        hudRoomTitle.textContent = activeRoomTitle;
+        SFX.join();
+
+        mpBroadcast({
+          type: 'MATCH_START',
+          roomName: activeRoomTitle,
+          rounds: totalRounds,
+          turnDuration,
+          topicVibeId: activeTopic.id,
+          players: players.map(p => ({ ...p }))
+        });
+
+        requestAnimationFrame(() => {
+          syncViewportHeight();
+          renderPalette();
+          renderSizes();
+          renderXp();
+          addChat('Studio', 'Live match started in ' + activeRoomTitle + ' (' + players.length + ' players)!', 'system');
+          beginTurn();
+        });
+      }
+
+      // --- Real 4-Player Live Matchmaking Queue (with optional AI Fill if quiet) ---
+      function cancelMatchmaking() {
+        matchmakingTimers.forEach(t => clearTimeout(t));
+        matchmakingTimers = [];
+        document.getElementById('mmFillBotsBtn').classList.add('hidden');
+        matchmakingModal.classList.add('hidden');
+        if (mpMode !== 'solo' && gameScreen.classList.contains('hidden')) mpCleanup();
+      }
+
+      function renderLiveMatchmakingQueue(remotePeersOverride) {
+        const grid = document.getElementById('mmSlotsGrid');
+        const myName = playerNameInput.value.trim() || 'Player';
+        grid.innerHTML = '';
+
+        let shown = [];
+        if (remotePeersOverride && remotePeersOverride.length) {
+          shown = remotePeersOverride.map(p => ({
+            name: p.name,
+            sigil: p.sigil || getSigilForName(p.name),
+            tag: p.id === mpMyPlayerId ? 'You' : 'Live'
+          }));
+        } else {
+          shown.push({ name: myName, sigil: selectedSigil, tag: 'You' });
+          mpClientConns.forEach(e => {
+            if (e.player) shown.push({ name: e.player.name, sigil: e.player.sigil, tag: 'Live' });
+          });
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const p = shown[i];
+          const card = document.createElement('div');
+          if (p) {
+            card.className = 'rounded-2xl card-box p-2 flex flex-col items-center gap-1 border-blue-500/40';
+            card.innerHTML =
+              '<div class="w-9 h-9 rounded-full bg-gradient-to-br ' + p.sigil.grad + ' text-white text-base flex items-center justify-center">' + p.sigil.icon + '</div>' +
+              '<div class="text-[10px] font-bold txt-primary truncate w-full">' + escapeHtml(p.name) + '</div>' +
+              '<div class="text-[9px] font-semibold text-emerald-400">' + p.tag + '</div>';
+          } else {
+            card.className = 'rounded-2xl subtle-box p-2 flex flex-col items-center justify-center gap-1 opacity-60';
+            card.innerHTML =
+              '<div class="w-9 h-9 rounded-full border-2 border-dashed border-blue-400/50 flex items-center justify-center text-xs txt-muted">?</div>' +
+              '<div class="text-[10px] font-semibold txt-muted">Waiting</div>';
+          }
+          grid.appendChild(card);
+        }
+
+        const count = shown.length;
+        document.getElementById('mmProgressBar').style.width = Math.min(100, (count / 4) * 100) + '%';
+        document.getElementById('mmStatusTitle').textContent = count >= 4
+          ? 'Match Found! (4/4 Live)'
+          : 'Searching for live players (' + count + '/4)...';
+      }
+
+      function startFourPlayerMatchmaking(teammates) {
+        cancelMatchmaking();
+        const lockedPeers = (teammates || []).slice(0, 3);
+        const pubQueueCode = 'PUB-' + selectedTopicVibe.id.toUpperCase().slice(0, 4);
+
+        privateRoomState.name = selectedTopicVibe.deck ? selectedTopicVibe.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
+        privateRoomState.rounds = 3;
+        privateRoomState.duration = 55;
+        privateRoomState.customWords = [];
+
+        document.getElementById('mmModeBadge').textContent = lockedPeers.length > 0 ? 'Live Squad 4P Queue' : 'Live Random 4P Queue';
+        document.getElementById('mmStatusSub').textContent = 'AI Vibe: ' + selectedTopicVibe.badge + ' · Connecting to live players...';
+        document.getElementById('mmFillBotsBtn').classList.add('hidden');
+        matchmakingModal.classList.remove('hidden');
+        SFX.select();
+        renderLiveMatchmakingQueue();
+
+        // Try hosting the live public queue room for this vibe; if someone is already hosting it, join them live!
+        hostPeerRoom(pubQueueCode, (id, err) => {
+          if (err === 'ID_TAKEN') {
+            joinPeerRoom(pubQueueCode, (ok) => {
+              if (!ok) {
+                document.getElementById('mmStatusSub').textContent = 'No live host available right now — you can play with AI or share a Room Link.';
+                document.getElementById('mmFillBotsBtn').classList.remove('hidden');
+              }
+            });
+          } else {
+            renderLiveMatchmakingQueue();
+          }
+        });
+
+        // After 5 seconds of live search, offer an honest "Play Now with AI" option while continuing to wait for real players
+        const fillHintTimer = setTimeout(() => {
+          if (!matchmakingModal.classList.contains('hidden')) {
+            document.getElementById('mmStatusSub').textContent = 'Waiting for real players online · Or fill open seats with AI to start now';
+            document.getElementById('mmFillBotsBtn').classList.remove('hidden');
+          }
+        }, 5000);
+        matchmakingTimers.push(fillHintTimer);
+      }
+
+      // --- Private Room Waiting Lobby (REAL Shareable Link, Live Players Connect, Host Starts Match) ---
+      function openPrivateRoomLobby(codeOverride, asClient) {
+        roomCode = codeOverride || ('LOOMA-' + Math.random().toString(36).slice(2, 6).toUpperCase());
+        document.getElementById('roomLobbyTitle').textContent = privateRoomState.name;
+        document.getElementById('roomLobbyCodeBadge').textContent = roomCode;
+        document.getElementById('roomLobbyMeta').textContent = privateRoomState.rounds + ' Rounds · ' + privateRoomState.duration + 's Draw Time';
+        document.getElementById('roomShareUrlInput').value = getShareableRoomUrl();
+        privateRoomState.connectedPeers = [];
+        createRoomModal.classList.add('hidden');
+        roomLobbyModal.classList.remove('hidden');
+        renderRoomLobby();
+        if (window.lucide) window.lucide.createIcons();
+
+        if (asClient) {
+          joinPeerRoom(roomCode);
+        } else {
+          hostPeerRoom(roomCode, () => renderRoomLobby());
+        }
+      }
+
+      function renderRoomLobby() {
+        const list = document.getElementById('roomPlayersList');
+        const myName = playerNameInput.value.trim() || 'Player';
+        list.innerHTML = '';
+
+        let lobbyList = [];
+        if (mpMode === 'client' && privateRoomState.connectedPeers.length > 0) {
+          lobbyList = privateRoomState.connectedPeers;
+        } else {
+          lobbyList = [
+            { id: mpMyPlayerId, name: myName, sigil: selectedSigil, isHost: true },
+            ...privateRoomState.connectedPeers
+          ];
+        }
+
+        const total = lobbyList.length;
+        document.getElementById('roomConnectedCount').textContent = String(total);
+
+        lobbyList.forEach(p => {
+          const sig = p.sigil || getSigilForName(p.name);
+          const isMe = p.id === mpMyPlayerId;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2.5 rounded-2xl card-box ' + (p.isHost ? 'border-blue-500/40' : '');
+          row.innerHTML =
+            '<div class="flex items-center gap-2.5">' +
+              '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-sm flex items-center justify-center">' + sig.icon + '</div>' +
+              '<div><div class="text-xs font-bold txt-primary">' + escapeHtml(p.name) + (isMe ? ' (You)' : '') + '</div><div class="text-[10px] text-emerald-400 font-semibold">' + (p.isHost ? 'Room Host · Ready' : 'Live Connected') + '</div></div>' +
+            '</div>' +
+            (p.isHost
+              ? '<span class="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-400 text-[10px] font-bold">HOST</span>'
+              : '<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">LIVE</span>');
+          list.appendChild(row);
+        });
+
+        if (total < 2) {
+          const waitHint = document.createElement('div');
+          waitHint.className = 'text-center py-4 text-xs txt-muted subtle-box rounded-2xl px-3';
+          waitHint.textContent = 'Copy and share the room link above with your friends. They will appear here live the moment they open it!';
+          list.appendChild(waitHint);
+        }
+
+        const startBtn = document.getElementById('startPrivateRoomMatchBtn');
+        if (mpMode === 'client') {
+          startBtn.disabled = true;
+          startBtn.textContent = 'Waiting for Host to start the match...';
+        } else if (total >= 2) {
+          startBtn.disabled = false;
+          startBtn.textContent = 'Start Live Match (' + total + ' Players Connected) →';
+        } else {
+          startBtn.disabled = true;
+          startBtn.textContent = 'Share link & wait for friends to join (1/2+)';
+        }
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.getElementById('modeTabRandom').addEventListener('click', () => { SFX.tap(); setLobbyMode('random'); });
+      document.getElementById('modeTabSquad').addEventListener('click', () => { SFX.tap(); setLobbyMode('squad'); });
+      document.getElementById('modeTabRoom').addEventListener('click', () => { SFX.tap(); setLobbyMode('room'); });
+
+      document.getElementById('startRandomMatchBtn').addEventListener('click', () => startFourPlayerMatchmaking([]));
+      document.getElementById('startSquadMatchBtn').addEventListener('click', () => startFourPlayerMatchmaking(squadMembers));
+      document.getElementById('squadInviteFriendsBtn').addEventListener('click', () => openFriendsModal('squad'));
+      document.getElementById('cancelMatchmakingBtn').addEventListener('click', () => { SFX.tap(); cancelMatchmaking(); });
+
+      document.getElementById('openFriendsBtn').addEventListener('click', () => openFriendsModal('squad'));
+      document.getElementById('closeFriendsBtn').addEventListener('click', () => { SFX.tap(); friendsModal.classList.add('hidden'); });
+      document.getElementById('friendsTabListBtn').addEventListener('click', () => { SFX.tap(); setFriendsTab('friends'); });
+      document.getElementById('friendsTabReqBtn').addEventListener('click', () => { SFX.tap(); setFriendsTab('requests'); });
+
+      document.getElementById('addFriendForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('addFriendNameInput');
+        sendFriendRequestByName(inp.value, false);
+        inp.value = '';
+      });
+
+      document.getElementById('gameShareBtn').addEventListener('click', copyRoomInvite);
+
+      document.getElementById('openCreateRoomBtn').addEventListener('click', () => {
+        SFX.select();
+        createRoomModal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('closeCreateRoomBtn').addEventListener('click', () => {
+        SFX.tap();
+        createRoomModal.classList.add('hidden');
+      });
+
+      document.getElementById('openRoomLobbyBtn').addEventListener('click', () => {
+        SFX.select();
+        privateRoomState.name = document.getElementById('privateRoomName').value.trim() || 'Friends Studio';
+        privateRoomState.rounds = parseInt(document.getElementById('privateRoundsSelect').value, 10) || 3;
+        privateRoomState.duration = parseInt(document.getElementById('privateTimeSelect').value, 10) || 60;
+        const customRaw = document.getElementById('privateCustomWords').value;
+        privateRoomState.customWords = customRaw.split(',').map(x => x.trim()).filter(Boolean);
+        privateRoomState.connectedPeers = [];
+        openPrivateRoomLobby();
+      });
+
+      document.getElementById('mmFillBotsBtn').addEventListener('click', () => {
+        SFX.select();
+        matchmakingTimers.forEach(t => clearTimeout(t));
+        matchmakingTimers = [];
+        document.getElementById('mmFillBotsBtn').classList.add('hidden');
+        matchmakingModal.classList.add('hidden');
+        if (mpMode === 'host') {
+          launchLiveMultiplayerMatchFromHost(true);
+        } else {
+          mpCleanup();
+          startMatch({ rounds: 3, turnDuration: 55, topicVibeId: selectedTopicVibe.id });
+        }
+      });
+
+      document.getElementById('joinCodeBtn').addEventListener('click', () => {
+        const raw = document.getElementById('joinCodeInput').value.trim();
+        if (!raw) {
+          showBannerToast('Paste a room link or code first');
+          return;
+        }
+        const match = raw.toUpperCase().match(/LOOMA-[A-Z0-9]{4}/);
+        const extractedCode = match ? match[0] : raw.toUpperCase().slice(0, 12);
+        SFX.select();
+        privateRoomState.name = 'Joining Room...';
+        privateRoomState.rounds = 3;
+        privateRoomState.duration = 60;
+        privateRoomState.customWords = [];
+        privateRoomState.connectedPeers = [];
+        openPrivateRoomLobby(extractedCode, true);
+      });
+
+      document.getElementById('closeRoomLobbyBtn').addEventListener('click', () => {
+        SFX.tap();
+        roomLobbyModal.classList.add('hidden');
+        mpCleanup();
+      });
+
+      document.getElementById('copyRoomLinkBtn').addEventListener('click', copyRoomInvite);
+
+      document.getElementById('nativeShareRoomBtn').addEventListener('click', () => {
+        const link = getShareableRoomUrl();
+        if (navigator.share) {
+          navigator.share({ title: 'Join my Looma Room!', text: 'Draw & guess with me in Looma (' + roomCode + ')', url: link }).catch(() => copyRoomInvite());
+        } else {
+          copyRoomInvite();
+        }
+      });
+
+      document.getElementById('roomInviteFriendsBtn').addEventListener('click', () => {
+        copyRoomInvite();
+        openFriendsModal('room');
+      });
+
+      document.getElementById('startPrivateRoomMatchBtn').addEventListener('click', () => {
+        if (mpMode !== 'host') return;
+        launchLiveMultiplayerMatchFromHost(false);
+      });
+
+      playerNameInput.addEventListener('input', () => {
+        if (activeLobbyMode === 'squad') renderSquadSlots();
+      });
+      playerNameInput.addEventListener('change', saveProfile);
+
+      // Clean backdrop-tap & Escape dismissal for dismissible modals
+      [friendsModal, createRoomModal, playerActionModal, leaveConfirmModal, roomLobbyModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            SFX.tap();
+            modal.classList.add('hidden');
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        [friendsModal, createRoomModal, playerActionModal, leaveConfirmModal, roomLobbyModal].forEach(modal => {
+          if (!modal.classList.contains('hidden')) {
+            SFX.tap();
+            modal.classList.add('hidden');
+          }
+        });
+      });
+
+      document.getElementById('stumpedRevealBtn').addEventListener('click', () => {
+        if (!turnActive) return;
+        const me = getMyPlayer();
+        if (mpMode === 'client') {
+          mpSendToHost({ type: 'STUMPED_REVEAL' });
+          stumpedWrap.classList.add('hidden');
+          return;
+        }
+        addChat(me.name, 'admitted they were stumped — revealing the word to learn!', 'hint');
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'CHAT_MSG', sender: me.name, text: 'admitted they were stumped — revealing the word to learn!', chatType: 'hint' });
+        }
+        finishTurn('Revealed to Learn ✨');
+      });
+
+      document.getElementById('backToLobbyBtn').addEventListener('click', () => {
+        SFX.tap();
+        leaveConfirmModal.classList.remove('hidden');
+      });
+
+      document.getElementById('cancelLeaveBtn').addEventListener('click', () => {
+        SFX.tap();
+        leaveConfirmModal.classList.add('hidden');
+      });
+
+      document.getElementById('confirmLeaveBtn').addEventListener('click', () => {
+        clearAllTimers();
+        mpCleanup();
+        SFX.leave();
+        leaveConfirmModal.classList.add('hidden');
+        playerActionModal.classList.add('hidden');
+        wordPickerModal.classList.add('hidden');
+        discoveryModal.classList.add('hidden');
+        podiumModal.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+        lobbyScreen.classList.remove('hidden');
+      });
+
+      document.getElementById('closePlayerActionBtn').addEventListener('click', () => {
+        SFX.tap();
+        playerActionModal.classList.add('hidden');
+      });
+
+      function toggleTheme() { isDark = !isDark; SFX.tap(); applyTheme(); }
+      document.getElementById('lobbyThemeBtn').addEventListener('click', toggleTheme);
+      document.getElementById('gameThemeBtn').addEventListener('click', toggleTheme);
+
+      function toggleSound() { audioEnabled = !audioEnabled; updateSoundIcons(); if (audioEnabled) SFX.join(); }
+      document.getElementById('lobbySoundBtn').addEventListener('click', toggleSound);
+      document.getElementById('gameSoundBtn').addEventListener('click', toggleSound);
+
+      document.getElementById('toolPenBtn').addEventListener('click', () => setTool('pen'));
+      document.getElementById('toolHighlightBtn').addEventListener('click', () => setTool('highlighter'));
+      document.getElementById('toolEraserBtn').addEventListener('click', () => setTool('eraser'));
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (!isUsersTurn() || !strokes.length) return;
+        strokes.pop();
+        SFX.tap();
+        redrawAllStrokes();
+        mpSendDrawEvent({ type: 'STROKE_UNDO' });
+      });
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        if (!isUsersTurn()) return;
+        strokes = [];
+        SFX.leave();
+        redrawAllStrokes();
+        mpSendDrawEvent({ type: 'STROKE_CLEAR' });
+      });
+
+      document.querySelectorAll('.reaction-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const r = btn.getAttribute('data-reaction');
+          const me = getMyPlayer();
+          SFX.reaction();
+          addXp(5);
+          spawnToast('Sent ' + r + '!');
+          if (mpMode === 'host') mpBroadcast({ type: 'REACTION', senderName: me.name, reaction: r });
+          else if (mpMode === 'client') mpSendToHost({ type: 'REACTION', senderName: me.name, reaction: r });
+        });
+      });
+
+      guessForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleGuess(guessInput.value);
+        guessInput.value = '';
+      });
+
+      guessInput.addEventListener('focus', () => {
+        setTimeout(syncViewportHeight, 120);
+      });
+
+      document.getElementById('continueTurnBtn').addEventListener('click', () => {
+        SFX.tap();
+        advanceAfterDiscovery();
+      });
+
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        SFX.select();
+        if (mpMode === 'host') {
+          launchLiveMultiplayerMatchFromHost(false);
+        } else if (mpMode === 'client') {
+          showBannerToast('Waiting for the Room Host to start a rematch!');
+        } else {
+          startMatch(lastMatchConfig);
+        }
+      });
+
+      document.getElementById('podiumLobbyBtn').addEventListener('click', () => {
+        SFX.tap();
+        podiumModal.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+        lobbyScreen.classList.remove('hidden');
+      });
+
+      window.addEventListener('resize', () => {
+        syncViewportHeight();
+        resizeCanvas();
+      });
+
+      window.onload = function () {
+        applyTheme();
+        updateSoundIcons();
+        renderSigilPicker();
+        renderTopicVibePicker();
+        renderXp();
+        updateFriendsBadge();
+        renderSquadSlots();
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const urlRoom = params.get('room');
+          if (urlRoom && urlRoom.trim()) {
+            privateRoomState.name = 'Joining Live Room...';
+            privateRoomState.connectedPeers = [];
+            openPrivateRoomLobby(urlRoom.trim().toUpperCase(), true);
+          }
+        } catch (_) {}
+        if (window.lucide) window.lucide.createIcons();
+      };
+    })();
+  </script>
+</body>
+</html>
