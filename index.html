@@ -226,8 +226,18 @@
 
       <div class="space-y-4">
         <div>
-          <label for="playerNameInput" class="block text-xs font-semibold txt-secondary mb-1.5">Your Studio Name</label>
-          <input id="playerNameInput" type="text" maxlength="16" placeholder="Enter your name..." value="Player" class="w-full text-sm font-semibold card-box rounded-xl px-4 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="flex items-center justify-between mb-1.5 gap-2">
+            <label for="playerNameInput" class="text-xs font-semibold txt-secondary">Your Unique Handle</label>
+            <button id="handleStatusBadge" type="button" class="text-[11px] font-bold text-blue-400 truncate max-w-[60%] text-right">Checking...</button>
+          </div>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold txt-muted select-none">@</span>
+            <input id="playerNameInput" type="text" maxlength="16" placeholder="Pick a unique name..." value="Player" class="w-full text-sm font-semibold card-box rounded-xl pl-8 pr-4 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div id="handleTakenRow" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px]">
+            <span class="text-amber-400 font-semibold">That name is already taken.</span>
+            <button id="useSuggestedHandleBtn" type="button" class="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold shrink-0">Use @name_123</button>
+          </div>
         </div>
 
         <!-- Creative Sigil Picker -->
@@ -483,13 +493,22 @@
         </button>
       </div>
 
-      <!-- Send Friend Request by Name -->
-      <form id="addFriendForm" class="shrink-0 flex items-center gap-2">
-        <input id="addFriendNameInput" type="text" maxlength="16" placeholder="Type player name to send request..." class="flex-1 text-xs card-box rounded-xl px-3.5 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
-          Send
-        </button>
-      </form>
+      <!-- Your Unique Handle Quick Copy -->
+      <div class="shrink-0 subtle-box rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+        <span class="txt-muted font-medium">Your unique handle: <strong id="friendsMyHandleText" class="txt-primary mono">@Player</strong></span>
+        <button id="copyMyHandleBtn" type="button" class="text-blue-400 font-bold hover:underline shrink-0">Copy</button>
+      </div>
+
+      <!-- Live Search & Send Friend Request -->
+      <div class="shrink-0 space-y-2">
+        <form id="addFriendForm" class="flex items-center gap-2">
+          <input id="addFriendNameInput" type="text" maxlength="16" autocomplete="off" placeholder="Search unique handle (e.g. vaibhav)..." class="flex-1 text-xs card-box rounded-xl px-3.5 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
+            Search
+          </button>
+        </form>
+        <div id="friendSearchResults" class="hidden max-h-[150px] overflow-y-auto space-y-1.5 subtle-box rounded-2xl p-2"></div>
+      </div>
 
       <!-- Tabs: Friends / Requests -->
       <div class="shrink-0 grid grid-cols-2 gap-1 p-1 rounded-xl subtle-box">
@@ -1350,24 +1369,91 @@
         syncProfileToCloud();
       }
 
+      let verifiedCloudHandle = '';
+      let suggestedFreeHandle = '';
+
+      function sanitizeHandle(raw) {
+        const cleaned = String(raw || '').trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 16);
+        return cleaned || 'Player';
+      }
+
+      function updateHandleUi(state, handleText, suggestion) {
+        const badge = document.getElementById('handleStatusBadge');
+        const takenRow = document.getElementById('handleTakenRow');
+        const sugBtn = document.getElementById('useSuggestedHandleBtn');
+        const friendsMyHandle = document.getElementById('friendsMyHandleText');
+        const accHandle = document.getElementById('accountHandleText');
+
+        if (state === 'ok') {
+          verifiedCloudHandle = handleText;
+          if (badge) { badge.textContent = '✓ @' + handleText; badge.className = 'text-[11px] font-bold text-emerald-400 truncate max-w-[60%] text-right mono'; }
+          if (takenRow) takenRow.classList.add('hidden');
+          if (friendsMyHandle) friendsMyHandle.textContent = '@' + handleText;
+          if (accHandle) accHandle.textContent = '@' + handleText;
+        } else if (state === 'taken') {
+          suggestedFreeHandle = suggestion;
+          if (badge) { badge.textContent = '✕ Name Taken'; badge.className = 'text-[11px] font-bold text-amber-400 truncate max-w-[60%] text-right'; }
+          if (sugBtn) sugBtn.textContent = 'Use @' + suggestion;
+          if (takenRow) takenRow.classList.remove('hidden');
+        } else {
+          if (badge) { badge.textContent = handleText || 'Syncing...'; badge.className = 'text-[11px] font-semibold txt-muted truncate max-w-[60%] text-right'; }
+          if (takenRow) takenRow.classList.add('hidden');
+        }
+      }
+
       async function syncProfileToCloud() {
-        if (!sb || !sbUserId) return;
-        const desiredName = (playerNameInput.value.trim() || 'Player').replace(/\s+/g, ' ').slice(0, 16);
-        const payload = {
-          id: sbUserId,
-          username: desiredName,
-          sigil_id: selectedSigil.id,
-          level: userLevel,
-          xp: userXp
-        };
+        const rawHandle = sanitizeHandle(playerNameInput.value);
+        if (!sb || !sbUserId) {
+          updateHandleUi('offline', 'Local: @' + rawHandle);
+          return;
+        }
+
+        // If default "Player", auto-assign a unique handle like Player_482 so no two new guests collide
+        let desiredName = rawHandle;
+        if (desiredName.toLowerCase() === 'player') {
+          desiredName = 'Player_' + sbUserId.slice(0, 4);
+        }
+
         try {
-          const { error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' });
-          if (error && error.code === '23505') {
-            // Username taken by another user — append a short unique suffix
-            const uniqueName = desiredName.slice(0, 11) + '_' + sbUserId.slice(0, 4);
-            await sb.from('profiles').upsert({ ...payload, username: uniqueName }, { onConflict: 'id' });
+          // Case-insensitive uniqueness check against all OTHER players
+          const { data: existing } = await sb
+            .from('profiles')
+            .select('id, username')
+            .ilike('username', desiredName)
+            .neq('id', sbUserId)
+            .limit(1);
+
+          if (existing && existing.length > 0) {
+            const suffix = Math.floor(100 + Math.random() * 900);
+            const sug = desiredName.slice(0, 12) + '_' + suffix;
+            updateHandleUi('taken', desiredName, sug);
+            return;
           }
-        } catch (_) {}
+
+          const payload = {
+            id: sbUserId,
+            username: desiredName,
+            sigil_id: selectedSigil.id,
+            level: userLevel,
+            xp: userXp
+          };
+          const { error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' });
+          if (error) {
+            if (error.code === '23505') {
+              const suffix = Math.floor(100 + Math.random() * 900);
+              updateHandleUi('taken', desiredName, desiredName.slice(0, 12) + '_' + suffix);
+            } else {
+              updateHandleUi('offline', 'Sync error');
+            }
+          } else {
+            if (rawHandle.toLowerCase() === 'player' && playerNameInput.value === 'Player') {
+              playerNameInput.value = desiredName;
+            }
+            updateHandleUi('ok', desiredName);
+          }
+        } catch (_) {
+          updateHandleUi('offline', 'Offline');
+        }
       }
 
       async function initSupabaseCloud() {
@@ -1405,13 +1491,16 @@
             // Load existing cloud profile or create one
             const { data: prof } = await sb.from('profiles').select('*').eq('id', sbUserId).maybeSingle();
             if (prof) {
-              if (prof.username && playerNameInput.value === 'Player') playerNameInput.value = prof.username;
+              if (prof.username && (playerNameInput.value === 'Player' || !playerNameInput.value.trim())) {
+                playerNameInput.value = prof.username;
+              }
               if (typeof prof.level === 'number' && prof.level > userLevel) userLevel = prof.level;
               if (typeof prof.xp === 'number' && prof.level >= userLevel) userXp = prof.xp;
               const foundSig = SIGILS.find(s => s.id === prof.sigil_id);
               if (foundSig) selectedSigil = foundSig;
               renderSigilPicker();
               renderXp();
+              await syncProfileToCloud();
             } else {
               await syncProfileToCloud();
             }
@@ -3547,11 +3636,113 @@
       document.getElementById('friendsTabListBtn').addEventListener('click', () => { SFX.tap(); setFriendsTab('friends'); });
       document.getElementById('friendsTabReqBtn').addEventListener('click', () => { SFX.tap(); setFriendsTab('requests'); });
 
+      let friendSearchTimer = null;
+
+      async function runLiveFriendSearch(rawQuery) {
+        const box = document.getElementById('friendSearchResults');
+        const q = sanitizeHandle(rawQuery);
+        if (!rawQuery || !rawQuery.trim()) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        box.classList.remove('hidden');
+
+        if (!sb) {
+          box.innerHTML = '<div class="text-[11px] txt-muted text-center py-2">Offline — connect to internet to search players.</div>';
+          return;
+        }
+        if (!sbUserId) {
+          await initSupabaseCloud();
+        }
+        if (!sbUserId) {
+          box.innerHTML = '<div class="text-[11px] text-amber-400 text-center py-2">Enable Anonymous Sign-Ins in Supabase Auth to search players.</div>';
+          return;
+        }
+
+        box.innerHTML = '<div class="text-[11px] txt-muted text-center py-2">Searching players...</div>';
+        try {
+          const { data: rows, error } = await sb
+            .from('profiles')
+            .select('id, username, sigil_id, level')
+            .ilike('username', '%' + q + '%')
+            .neq('id', sbUserId)
+            .order('level', { ascending: false })
+            .limit(8);
+
+          if (error) {
+            box.innerHTML = '<div class="text-[11px] text-rose-400 text-center py-2">Search error: ' + escapeHtml(error.message) + '</div>';
+            return;
+          }
+          if (!rows || rows.length === 0) {
+            box.innerHTML = '<div class="text-[11px] txt-muted text-center py-2">No players found matching "@' + escapeHtml(q) + '". Ask them to confirm their green ✓ handle!</div>';
+            return;
+          }
+
+          box.innerHTML = '';
+          rows.forEach(prof => {
+            const sig = SIGILS.find(s => s.id === prof.sigil_id) || getSigilForName(prof.username);
+            const isFriend = friendsList.some(f => f.toLowerCase() === prof.username.toLowerCase());
+            const isPending = sentRequests.some(f => f.toLowerCase() === prof.username.toLowerCase());
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl card-box';
+            row.innerHTML =
+              '<div class="flex items-center gap-2 min-w-0">' +
+                '<div class="w-7 h-7 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-xs flex items-center justify-center shrink-0">' + sig.icon + '</div>' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold txt-primary truncate mono">@' + escapeHtml(prof.username) + '</div>' +
+                  '<div class="text-[10px] txt-muted">Lv. ' + (prof.level || 1) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="send-search-req-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 ' +
+                (isFriend ? 'bg-emerald-500/15 text-emerald-400' : (isPending ? 'subtle-box txt-muted' : 'bg-blue-600 hover:bg-blue-700 text-white')) + '">' +
+                (isFriend ? 'Friends ✓' : (isPending ? 'Sent' : 'Add +')) +
+              '</button>';
+
+            const actionBtn = row.querySelector('.send-search-req-btn');
+            if (!isFriend && !isPending) {
+              actionBtn.addEventListener('click', async () => {
+                actionBtn.disabled = true;
+                actionBtn.textContent = 'Sent';
+                actionBtn.className = 'send-search-req-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 subtle-box txt-muted';
+                await sendFriendRequestByName(prof.username, true, prof.id);
+              });
+            }
+            box.appendChild(row);
+          });
+        } catch (_) {
+          box.innerHTML = '<div class="text-[11px] txt-muted text-center py-2">Could not search right now.</div>';
+        }
+      }
+
+      document.getElementById('addFriendNameInput').addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (friendSearchTimer) clearTimeout(friendSearchTimer);
+        friendSearchTimer = setTimeout(() => runLiveFriendSearch(val), 250);
+      });
+
       document.getElementById('addFriendForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('addFriendNameInput');
-        sendFriendRequestByName(inp.value, false);
-        inp.value = '';
+        runLiveFriendSearch(inp.value);
+      });
+
+      document.getElementById('useSuggestedHandleBtn').addEventListener('click', () => {
+        if (!suggestedFreeHandle) return;
+        SFX.select();
+        playerNameInput.value = suggestedFreeHandle;
+        saveProfile();
+      });
+
+      document.getElementById('copyMyHandleBtn').addEventListener('click', () => {
+        SFX.select();
+        const h = verifiedCloudHandle || sanitizeHandle(playerNameInput.value);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(h).then(() => showBannerToast('Copied handle: @' + h)).catch(() => fallbackCopy(h));
+        } else {
+          fallbackCopy(h);
+        }
       });
 
       document.getElementById('gameShareBtn').addEventListener('click', copyRoomInvite);
