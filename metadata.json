@@ -1,6 +1,0 @@
-{
-  "name": "Looma — Draw, Guess & Discover",
-  "description": "Fast, creative multiplayer drawing and guessing game with non-repeating words from multiple random categories, flood-fill tools, streak combos, private rooms, and viral share cards.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
