@@ -281,7 +281,7 @@
           <div class="subtle-box rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span class="font-semibold txt-primary">Quick Match (2–10 Players · 80s)</span>
+              <span class="font-semibold txt-primary">Quick Match · 2–10P</span>
             </div>
             <span id="randomModeVibeSummary" class="text-[11px] txt-muted font-medium">3 Rounds · Random</span>
           </div>
@@ -295,15 +295,15 @@
         <div id="panelModeSquad" class="hidden space-y-2.5">
           <div class="subtle-box rounded-2xl p-3 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold txt-secondary">Play with Friends (No AI · Min 2)</span>
+              <span class="text-[11px] font-bold txt-secondary">Friends Squad</span>
               <button id="squadInviteFriendsBtn" type="button" class="text-[11px] font-bold text-blue-400 hover:underline">+ Invite Friends</button>
             </div>
             <div id="squadSlotsGrid" class="grid grid-cols-4 gap-1.5"></div>
-            <p class="text-[10px] txt-muted text-center">Invite friends &amp; start live with 2–10 real players (zero AI bots).</p>
+            <p class="text-[10px] txt-muted text-center">2–10 real players · No AI · 80s turns</p>
           </div>
-          <button id="startSquadMatchBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+          <button id="startSquadMatchBtn" type="button" class="w-full px-4 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2 whitespace-nowrap">
             <i data-lucide="users" class="w-4 h-4"></i>
-            <span id="squadMatchBtnLabel">Start Friends Match (Min 2)</span>
+            <span id="squadMatchBtnLabel">Start Friends Lobby (1)</span>
           </button>
         </div>
 
@@ -2687,7 +2687,7 @@
 
         const totalInSquad = 1 + squadMembers.length;
         document.getElementById('squadMatchBtnLabel').textContent =
-          'Open Friends Lobby (' + totalInSquad + ' Ready · Min 2, No AI)';
+          'Start Friends Lobby (' + totalInSquad + ')';
       }
 
       function openFriendsModal(context) {
