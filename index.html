@@ -368,7 +368,7 @@
               <span id="hudRoomTitle" class="text-[10px] font-medium txt-muted truncate hidden sm:inline">Random Studio</span>
             </div>
             <div class="flex items-center gap-1.5 min-w-0">
-              <div id="wordPromptDisplay" class="text-sm sm:text-base font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</div>
+              <div id="wordPromptDisplay" class="text-sm sm:text-base font-extrabold tracking-wider txt-primary truncate whitespace-pre">_ _ _ _ _ _</div>
               <span id="hudWordLenBadge" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-extrabold text-blue-400 mono shrink-0">6</span>
             </div>
           </div>
@@ -427,9 +427,8 @@
           </div>
         </div>
 
-        <!-- Drawing Toolbar (Shown ONLY on your drawing turn) -->
+        <!-- Drawing Toolbar (Shown ONLY on your drawing turn: Tools Left, Color Palette Right) -->
         <div id="drawingToolbar" class="shrink-0 glass rounded-2xl px-2.5 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-          <div id="colorPalette" class="flex items-center gap-1.5 shrink-0"></div>
           <div class="flex items-center gap-1.5 shrink-0">
             <div class="flex items-center subtle-box rounded-xl p-0.5 gap-0.5">
               <button id="toolPenBtn" type="button" title="Ink Pen" class="w-7 h-7 rounded-lg flex items-center justify-center bg-blue-600 text-white">
@@ -450,6 +449,7 @@
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           </div>
+          <div id="colorPalette" class="flex items-center gap-1.5 shrink-0"></div>
         </div>
 
         <!-- Warmth Appreciation Bar (Shown when another player draws) -->
@@ -469,7 +469,7 @@
         <div id="inlineWordDock" class="shrink-0 px-3 py-1.5 border-t border-[var(--glass-border)] subtle-box flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span id="inlineRoundPill" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-bold text-blue-400 shrink-0">R1/3</span>
-            <span id="inlineWordDisplay" class="text-xs sm:text-sm font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</span>
+            <span id="inlineWordDisplay" class="text-xs sm:text-sm font-extrabold tracking-wider txt-primary truncate whitespace-pre">_ _ _ _ _ _</span>
             <span id="inlineWordLenBadge" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-extrabold text-blue-400 mono shrink-0">6</span>
           </div>
           <span id="inlineTimerPill" class="text-[11px] font-bold text-blue-400 mono shrink-0">80s</span>
@@ -2032,10 +2032,24 @@
         if (isUsersTurn() || userGuessedThisTurn) {
           text = activeWordObj.word;
         } else {
-          text = activeWordObj.word.split('').map((ch, idx) => {
-            if (ch === ' ') return '  ';
-            return revealedIndices.has(idx) ? ch : '_';
-          }).join(' ');
+          const chars = activeWordObj.word.split('');
+          const out = [];
+          for (let i = 0; i < chars.length; i++) {
+            const ch = chars[i];
+            if (ch === ' ') {
+              out.push('\u00A0\u00A0\u00A0');
+            } else if (ch === '-') {
+              out.push('-');
+            } else {
+              out.push(revealedIndices.has(i) ? ch : '_');
+            }
+          }
+          // Join letters within a word by a single space, while keeping a wide gap between separate words
+          text = out.reduce((acc, tok, idx) => {
+            if (idx === 0) return tok;
+            if (tok === '\u00A0\u00A0\u00A0' || out[idx - 1] === '\u00A0\u00A0\u00A0') return acc + tok;
+            return acc + ' ' + tok;
+          }, '');
         }
         const lenLabel = formatWordLength(activeWordObj.word);
         wordPromptDisplay.textContent = text;
