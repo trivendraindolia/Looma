@@ -14,7 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='44' y2='44' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%232563EB'/%3E%3Cstop offset='55%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%23F43F5E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='44' height='44' rx='13' fill='url(%23g)'/%3E%3Cpath d='M13 28.5C13 22 17.5 14 23 14C27.5 14 28.5 18.5 25.5 21.5C22.5 24.5 17 24.5 17 29C17 31.8 19.6 33 22.8 32.2C26.5 31.3 29.8 27.6 31.5 23.5' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='31.5' cy='14.5' r='3' fill='%23FDE047'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
@@ -141,6 +141,24 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media (max-width: 1023px) {
+      #gameScreen.keyboard-compact #gameTopHud,
+      #gameScreen.keyboard-compact #playerStripWrap,
+      #gameScreen.keyboard-compact #warmthBar {
+        display: none !important;
+      }
+      #gameScreen.keyboard-compact main {
+        padding-top: 6px;
+        gap: 6px;
+      }
+      #gameScreen.keyboard-compact #guessPanel {
+        height: clamp(152px, 36vh, 184px) !important;
+      }
+      #gameScreen.keyboard-compact #canvasContainer {
+        min-height: 150px;
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-blue-500/25">
@@ -164,7 +182,10 @@
         </svg>
         <div class="leading-tight">
           <span class="font-extrabold text-lg tracking-tight txt-primary">Looma</span>
-          <span id="lobbyLevelPill" class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-400">Lv. 1</span>
+          <button id="openAccountBtn" type="button" title="Cloud Account &amp; Sync" class="ml-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 transition-colors">
+            <span id="cloudStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <span id="lobbyLevelPill">Lv. 1</span>
+          </button>
         </div>
       </div>
 
@@ -305,8 +326,8 @@
   <!-- ==================== SCREEN 2: ACTIVE GAME (VIEWPORT-LOCKED FOR MOBILE KEYBOARD) ==================== -->
   <section id="gameScreen" class="hidden fixed inset-0 flex flex-col overflow-hidden" style="background-color: var(--bg-page); background-image: var(--bg-space); background-size: var(--bg-size);">
 
-    <!-- Keyboard-Locked Ultra-Slim Top HUD (Word/Blanks NEVER hide when keyboard opens) -->
-    <header class="shrink-0 z-30 px-2.5 sm:px-5 pt-2 pb-1">
+    <!-- Top HUD (Auto-hides on mobile when keyboard opens so the drawing canvas stays full-size) -->
+    <header id="gameTopHud" class="shrink-0 z-30 px-2.5 sm:px-5 pt-2 pb-1">
       <div class="max-w-7xl mx-auto glass rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <svg width="28" height="28" class="w-7 h-7 shrink-0 block" viewBox="0 0 44 44" fill="none" aria-label="Looma">
@@ -377,7 +398,7 @@
         <div id="canvasContainer" class="relative flex-1 min-h-[120px] rounded-2xl overflow-hidden">
           <canvas id="drawCanvas" class="w-full h-full block"></canvas>
 
-          <div class="pointer-events-none absolute top-2 left-2 px-2.5 py-1 rounded-full glass text-[11px] font-semibold txt-primary flex items-center gap-1.5">
+          <div class="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full glass text-[11px] font-semibold txt-primary flex items-center gap-1.5 whitespace-nowrap">
             <span class="w-2 h-2 rounded-full bg-blue-500"></span>
             <span id="drawerBannerText">Your turn to draw</span>
           </div>
@@ -434,7 +455,7 @@
         <div id="chatFeed" class="flex-1 overflow-y-auto px-3 py-1.5 space-y-1 text-xs"></div>
         <div id="inlineWordDock" class="shrink-0 px-3 py-1.5 border-t border-[var(--glass-border)] subtle-box flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400 shrink-0">Word:</span>
+            <span id="inlineRoundPill" class="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-[10px] font-bold text-blue-400 shrink-0">R1/3</span>
             <span id="inlineWordDisplay" class="text-xs sm:text-sm font-extrabold tracking-widest txt-primary truncate">_ _ _ _ _ _</span>
           </div>
           <span id="inlineTimerPill" class="text-[11px] font-bold text-blue-400 mono shrink-0">55s</span>
@@ -702,6 +723,46 @@
         <button id="playAgainBtn" type="button" class="py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition-colors">Play Again</button>
         <button id="podiumLobbyBtn" type="button" class="py-3 rounded-xl card-box txt-primary text-xs sm:text-sm font-bold transition-colors">Lobby</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLOUD ACCOUNT (SUPABASE AUTH) ==================== -->
+  <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-strong rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold txt-primary">Cloud Account</h2>
+          <p id="accountStatusText" class="text-xs txt-muted">Connecting to Supabase Cloud...</p>
+        </div>
+        <button id="closeAccountBtn" type="button" class="w-8 h-8 rounded-xl card-box flex items-center justify-center txt-muted hover:txt-primary">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="accountSignedInBox" class="subtle-box rounded-2xl p-3.5 text-xs space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="txt-muted font-semibold">Studio Handle</span>
+          <span id="accountHandleText" class="font-bold txt-primary mono">Player</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="txt-muted font-semibold">Sync Status</span>
+          <span id="accountSyncBadge" class="font-bold text-emerald-400">Guest Cloud Sync</span>
+        </div>
+      </div>
+
+      <form id="cloudAuthForm" class="space-y-2.5 text-xs">
+        <div class="text-[11px] font-semibold txt-secondary">Save progress across devices (optional)</div>
+        <input id="authEmailInput" type="email" required placeholder="Email address..." class="w-full card-box rounded-xl px-3.5 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <input id="authPassInput" type="password" required minlength="6" placeholder="Password (min 6 chars)..." class="w-full card-box rounded-xl px-3.5 py-2.5 txt-primary placeholder:txt-muted focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="authSignUpBtn" type="submit" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">Save Account</button>
+          <button id="authSignInBtn" type="button" class="py-2.5 rounded-xl card-box hover:border-blue-500 txt-primary font-bold">Sign In</button>
+        </div>
+      </form>
+
+      <button id="authSignOutBtn" type="button" class="hidden w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/25 text-xs font-bold">
+        Sign Out
+      </button>
     </div>
   </div>
 
@@ -1062,13 +1123,25 @@
         connectedPeers: [] // real connected players: [{ id, name, sigil, level, isHost }]
       };
 
-      // --- Real-Time WebRTC Multiplayer State (PeerJS) ---
+      // --- Supabase Cloud & Realtime Multiplayer State ---
+      const SUPABASE_URL = 'https://imftgzrrzxhwaowazrih.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable__KsXT9qOBUOV3UM4xuRVZg_OeQgyPJB';
+      let sb = null;
+      try {
+        if (window.supabase && window.supabase.createClient) {
+          sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+      } catch (_) {}
+
+      let sbUser = null;
+      let sbUserId = null;
+      let sbChannel = null;
       let mpMode = 'solo'; // 'solo' | 'host' | 'client'
-      let mpPeer = null;
-      let mpHostConn = null; // client -> host DataConnection
-      let mpClientConns = new Map(); // host -> Map<peerId, { conn, player }>
+      let mpHostId = null;
+      let mpClientConns = new Map(); // Map<userId, { player }>
       let mpMyPlayerId = 'you';
       let mpLastPointSent = 0;
+      let cloudFriendRows = []; // [{ id, peerId, name, sigil, level, status, isIncoming }]
 
       try {
         const saved = JSON.parse(localStorage.getItem('looma_live_profile_v2') || 'null');
@@ -1172,16 +1245,37 @@
       const podiumSubtitle = document.getElementById('podiumSubtitle');
       const toastBanner = document.getElementById('toastBanner');
 
-      // ==================== VISUAL VIEWPORT KEYBOARD LOCK (KEEPS WORD BLANKS VISIBLE) ====================
+      // ==================== VISUAL VIEWPORT KEYBOARD LOCK (FULL DRAWING AREA ON MOBILE) ====================
+      let baseViewportHeight = window.innerHeight || 800;
+      let keyboardBlurTimer = null;
+
+      function setKeyboardCompact(isCompact) {
+        if (window.innerWidth >= 1024) {
+          gameScreen.classList.remove('keyboard-compact');
+          return;
+        }
+        const changed = gameScreen.classList.contains('keyboard-compact') !== isCompact;
+        gameScreen.classList.toggle('keyboard-compact', isCompact);
+        if (changed) requestAnimationFrame(resizeCanvas);
+      }
+
       function syncViewportHeight() {
         if (gameScreen.classList.contains('hidden')) return;
+        const vvH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        if (vvH > baseViewportHeight) baseViewportHeight = vvH;
+
         if (window.visualViewport) {
-          gameScreen.style.height = window.visualViewport.height + 'px';
+          gameScreen.style.height = vvH + 'px';
           gameScreen.style.top = window.visualViewport.offsetTop + 'px';
         } else {
           gameScreen.style.height = window.innerHeight + 'px';
           gameScreen.style.top = '0px';
         }
+
+        const shrunkForKeyboard = vvH < baseViewportHeight * 0.84;
+        const inputFocused = document.activeElement === guessInput;
+        const hasVV = Boolean(window.visualViewport);
+        setKeyboardCompact(hasVV ? shrunkForKeyboard : inputFocused);
         requestAnimationFrame(resizeCanvas);
       }
 
@@ -1252,6 +1346,122 @@
             incomingRequests: incomingRequests,
             sentRequests: sentRequests
           }));
+        } catch (_) {}
+        syncProfileToCloud();
+      }
+
+      async function syncProfileToCloud() {
+        if (!sb || !sbUserId) return;
+        const desiredName = (playerNameInput.value.trim() || 'Player').slice(0, 16);
+        const payload = {
+          id: sbUserId,
+          username: desiredName,
+          sigil_id: selectedSigil.id,
+          level: userLevel,
+          xp: userXp
+        };
+        try {
+          const { error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' });
+          if (error && error.code === '23505') {
+            // Username taken by another user — append a short unique suffix
+            const uniqueName = desiredName.slice(0, 11) + '_' + sbUserId.slice(0, 4);
+            await sb.from('profiles').upsert({ ...payload, username: uniqueName }, { onConflict: 'id' });
+          }
+        } catch (_) {}
+      }
+
+      async function initSupabaseCloud() {
+        const dot = document.getElementById('cloudStatusDot');
+        const statusTxt = document.getElementById('accountStatusText');
+        const handleTxt = document.getElementById('accountHandleText');
+        const syncBadge = document.getElementById('accountSyncBadge');
+        const signOutBtn = document.getElementById('authSignOutBtn');
+        const authForm = document.getElementById('cloudAuthForm');
+
+        if (!sb) {
+          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+          if (statusTxt) statusTxt.textContent = 'Offline mode (local storage only)';
+          return;
+        }
+
+        try {
+          let { data: { session } } = await sb.auth.getSession();
+          if (!session) {
+            const anon = await sb.auth.signInAnonymously();
+            session = anon.data ? anon.data.session : null;
+          }
+          if (session && session.user) {
+            sbUser = session.user;
+            sbUserId = session.user.id;
+            if (mpMode === 'solo') mpMyPlayerId = sbUserId;
+
+            if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+            const isAnon = Boolean(sbUser.is_anonymous || !sbUser.email);
+            if (statusTxt) statusTxt.textContent = isAnon ? 'Connected as Guest (syncs live)' : 'Signed in as ' + sbUser.email;
+            if (syncBadge) syncBadge.textContent = isAnon ? 'Guest Cloud Sync' : 'Verified Account ✓';
+            if (signOutBtn) signOutBtn.classList.toggle('hidden', isAnon);
+            if (authForm) authForm.classList.toggle('hidden', !isAnon);
+
+            // Load existing cloud profile or create one
+            const { data: prof } = await sb.from('profiles').select('*').eq('id', sbUserId).maybeSingle();
+            if (prof) {
+              if (prof.username && playerNameInput.value === 'Player') playerNameInput.value = prof.username;
+              if (typeof prof.level === 'number' && prof.level > userLevel) userLevel = prof.level;
+              if (typeof prof.xp === 'number' && prof.level >= userLevel) userXp = prof.xp;
+              const foundSig = SIGILS.find(s => s.id === prof.sigil_id);
+              if (foundSig) selectedSigil = foundSig;
+              renderSigilPicker();
+              renderXp();
+            } else {
+              await syncProfileToCloud();
+            }
+            if (handleTxt) handleTxt.textContent = playerNameInput.value.trim() || 'Player';
+            await loadCloudFriends();
+          } else {
+            if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+            if (statusTxt) statusTxt.textContent = 'Enable Anonymous Sign-Ins in Supabase Auth';
+          }
+        } catch (_) {
+          if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        }
+      }
+
+      async function loadCloudFriends() {
+        if (!sb || !sbUserId) return;
+        try {
+          const { data: rows } = await sb
+            .from('friendships')
+            .select('id, requester_id, addressee_id, status')
+            .or('requester_id.eq.' + sbUserId + ',addressee_id.eq.' + sbUserId);
+          if (!Array.isArray(rows)) return;
+
+          const peerIds = Array.from(new Set(rows.map(r => r.requester_id === sbUserId ? r.addressee_id : r.requester_id)));
+          let profMap = {};
+          if (peerIds.length > 0) {
+            const { data: profs } = await sb.from('profiles').select('id, username, sigil_id, level').in('id', peerIds);
+            (profs || []).forEach(p => { profMap[p.id] = p; });
+          }
+
+          cloudFriendRows = rows.map(r => {
+            const isIncoming = r.addressee_id === sbUserId;
+            const pid = isIncoming ? r.requester_id : r.addressee_id;
+            const prof = profMap[pid];
+            return {
+              id: r.id,
+              peerId: pid,
+              name: prof ? prof.username : 'Player',
+              sigil: prof ? (SIGILS.find(s => s.id === prof.sigil_id) || getSigilForName(prof.username)) : SIGILS[0],
+              level: prof ? prof.level : 1,
+              status: r.status,
+              isIncoming
+            };
+          });
+
+          friendsList = cloudFriendRows.filter(r => r.status === 'accepted').map(r => r.name);
+          incomingRequests = cloudFriendRows.filter(r => r.status === 'pending' && r.isIncoming).map(r => r.name);
+          sentRequests = cloudFriendRows.filter(r => r.status === 'pending' && !r.isIncoming).map(r => r.name);
+          updateFriendsBadge();
+          if (!friendsModal.classList.contains('hidden')) renderFriendsModal();
         } catch (_) {}
       }
 
@@ -1571,6 +1781,8 @@
         if (drawerIndex >= players.length) drawerIndex = 0;
         const drawer = players[drawerIndex];
         roundBadge.textContent = 'Round ' + currentRound + '/' + totalRounds;
+        const inlineRoundEl = document.getElementById('inlineRoundPill');
+        if (inlineRoundEl) inlineRoundEl.textContent = 'R' + currentRound + '/' + totalRounds;
         renderPlayers();
 
         if (mpMode === 'host') {
@@ -1962,23 +2174,47 @@
         if (window.lucide) window.lucide.createIcons();
       }
 
-      function castKickVote(target) {
+      function processKickVoteOnHost(voterId, targetId) {
+        const voter = players.find(p => p.id === voterId);
+        const target = players.find(p => p.id === targetId);
+        if (!voter || !target || target.id === voter.id) return;
         if (!kickVotes[target.id]) kickVotes[target.id] = new Set();
-        kickVotes[target.id].add('you');
+        kickVotes[target.id].add(voter.id);
         const votesNeeded = Math.max(2, Math.ceil(players.length / 2));
+        const voteMsg = voter.name + ' voted to kick ' + target.name + ' (' + kickVotes[target.id].size + '/' + votesNeeded + ').';
         SFX.warn();
-        addChat('Safety', players[0].name + ' voted to kick ' + target.name + ' (' + kickVotes[target.id].size + '/' + votesNeeded + ').', 'warn');
+        addChat('Safety', voteMsg, 'warn');
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'CHAT_MSG', sender: 'Safety', text: voteMsg, chatType: 'warn' });
+        }
 
-        if (kickVotes[target.id].size < votesNeeded && players.length > 2) {
+        if (kickVotes[target.id].size >= votesNeeded) {
+          const kickMsg = 'Room majority reached. ' + target.name + ' was removed for breaking rules.';
+          addChat('Safety', kickMsg, 'warn');
+          if (mpMode === 'host') {
+            mpBroadcast({ type: 'CHAT_MSG', sender: 'Safety', text: kickMsg, chatType: 'warn' });
+            mpSendToPlayer(target.id, { type: 'KICKED' });
+            mpClientConns.delete(target.id);
+          }
+          removePlayerFromRoom(target.id);
+        } else if (mpMode === 'solo' && players.length > 2) {
+          // Solo AI-fill fallback consensus
           setTimeout(() => {
             if (!players.includes(target)) return;
             kickVotes[target.id].add('peer_consensus');
             addChat('Safety', 'Room majority reached (' + kickVotes[target.id].size + '/' + votesNeeded + '). ' + target.name + ' was removed for breaking rules.', 'warn');
             removePlayerFromRoom(target.id);
           }, 1200);
-        } else if (kickVotes[target.id].size >= votesNeeded) {
-          removePlayerFromRoom(target.id);
         }
+      }
+
+      function castKickVote(target) {
+        if (mpMode === 'client') {
+          mpSendToHost({ type: 'KICK_VOTE', targetId: target.id });
+          showBannerToast('Kick vote submitted for ' + target.name);
+          return;
+        }
+        processKickVoteOnHost(mpMyPlayerId, target.id);
       }
 
       function removePlayerFromRoom(playerId) {
@@ -1990,13 +2226,24 @@
         if (idx < drawerIndex) drawerIndex -= 1;
         if (drawerIndex >= players.length) drawerIndex = 0;
         renderPlayers();
+
+        if (mpMode === 'host') {
+          mpBroadcast({ type: 'PLAYER_REMOVED', players, drawerIndex });
+        }
+
         if (players.length < 2) {
           addChat('Studio', 'Not enough players left to continue — wrapping up the match!', 'system');
           showFinalPodium();
           return;
         }
-        if (wasDrawer && turnActive) {
-          finishTurn('Drawer left the room');
+        if (wasDrawer) {
+          if (turnActive) {
+            finishTurn('Drawer left the room');
+          } else if (mpMode !== 'client') {
+            // Drawer disconnected while picking a word — smoothly start next drawer's turn!
+            wordPickerModal.classList.add('hidden');
+            beginTurn();
+          }
         } else {
           updateStumpedButtonVisibility();
           checkAllGuessed();
@@ -2346,7 +2593,7 @@
         rList.classList.toggle('hidden', tab !== 'requests');
       }
 
-      function sendFriendRequestByName(rawName, silentSwitch, targetPlayerId) {
+      async function sendFriendRequestByName(rawName, silentSwitch, targetPlayerId) {
         const clean = String(rawName || '').trim().slice(0, 16);
         if (!clean) return;
         const myName = (playerNameInput.value.trim() || 'Player');
@@ -2362,6 +2609,23 @@
           showBannerToast('Request already sent to ' + clean);
           return;
         }
+
+        if (sb && sbUserId) {
+          try {
+            let targetUuid = (targetPlayerId && targetPlayerId.length > 20) ? targetPlayerId : null;
+            if (!targetUuid) {
+              const { data: found } = await sb.from('profiles').select('id, username').ilike('username', clean).limit(1).maybeSingle();
+              if (found && found.id !== sbUserId) targetUuid = found.id;
+            }
+            if (targetUuid) {
+              await sb.from('friendships').upsert({ requester_id: sbUserId, addressee_id: targetUuid, status: 'pending' }, { onConflict: 'requester_id,addressee_id' });
+            } else {
+              showBannerToast('No Looma player named "' + clean + '" found yet');
+              return;
+            }
+          } catch (_) {}
+        }
+
         sentRequests.unshift(clean);
         saveProfile();
         SFX.select();
@@ -2370,12 +2634,11 @@
         if (!silentSwitch) setFriendsTab('requests');
         showBannerToast('Friend request sent to ' + clean + '!');
 
-        // Deliver live over WebRTC if target is in the current multiplayer room
-        if (targetPlayerId && mpMode === 'host') {
-          mpSendToPlayer(targetPlayerId, { type: 'FRIEND_REQ', fromName: myName });
-        } else if (targetPlayerId && mpMode === 'client') {
-          mpSendToHost({ type: 'FRIEND_REQ', fromName: myName, targetId: targetPlayerId });
+        // Live realtime ping if in the same room
+        if (targetPlayerId && sbChannel) {
+          mpBroadcast({ type: 'FRIEND_REQ', fromName: myName, targetId: targetPlayerId });
         }
+        loadCloudFriends();
       }
 
       function renderFriendsModal() {
@@ -2436,14 +2699,16 @@
               }
             });
 
-            row.querySelector('.remove-friend-btn').addEventListener('click', () => {
+            row.querySelector('.remove-friend-btn').addEventListener('click', async () => {
               SFX.leave();
+              const cloudRow = cloudFriendRows.find(r => r.name === name && r.status === 'accepted');
+              if (sb && cloudRow) {
+                try { await sb.from('friendships').delete().eq('id', cloudRow.id); } catch (_) {}
+              }
               friendsList = friendsList.filter(n => n !== name);
               squadMembers = squadMembers.filter(n => n !== name);
-              privateRoomState.connectedPeers = privateRoomState.connectedPeers.filter(n => (typeof n === 'string' ? n : n.name) !== name);
               saveProfile();
               renderSquadSlots();
-              renderRoomLobby();
               renderFriendsModal();
             });
 
@@ -2474,15 +2739,25 @@
                   '<button type="button" class="acc-req-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Accept</button>' +
                   '<button type="button" class="dec-req-btn px-2 py-1.5 rounded-xl subtle-box txt-muted hover:text-rose-400 text-[11px] font-bold">✕</button>' +
                 '</div>';
-              row.querySelector('.acc-req-btn').addEventListener('click', () => {
+              row.querySelector('.acc-req-btn').addEventListener('click', async () => {
+                const cloudRow = cloudFriendRows.find(r => r.name === name && r.status === 'pending' && r.isIncoming);
+                if (sb && cloudRow) {
+                  try { await sb.from('friendships').update({ status: 'accepted' }).eq('id', cloudRow.id); } catch (_) {}
+                }
                 incomingRequests = incomingRequests.filter(x => x !== name);
                 if (!friendsList.some(f => f.toLowerCase() === name.toLowerCase())) friendsList.unshift(name);
                 saveProfile();
                 SFX.join();
+                const myName = playerNameInput.value.trim() || 'Player';
+                if (sbChannel) mpBroadcast({ type: 'FRIEND_ACCEPT', fromName: myName });
                 showBannerToast(name + ' added to your Friends List!');
                 renderFriendsModal();
               });
-              row.querySelector('.dec-req-btn').addEventListener('click', () => {
+              row.querySelector('.dec-req-btn').addEventListener('click', async () => {
+                const cloudRow = cloudFriendRows.find(r => r.name === name && r.status === 'pending' && r.isIncoming);
+                if (sb && cloudRow) {
+                  try { await sb.from('friendships').delete().eq('id', cloudRow.id); } catch (_) {}
+                }
                 incomingRequests = incomingRequests.filter(x => x !== name);
                 saveProfile();
                 SFX.tap();
@@ -2514,46 +2789,40 @@
         }
       }
 
-      // ==================== REAL-TIME PEERJS MULTIPLAYER ENGINE ====================
-      function mpCleanup() {
+      // ==================== SUPABASE REALTIME MULTIPLAYER & GLOBAL MATCHMAKING ====================
+      async function mpCleanup() {
         try {
-          if (mpHostConn) { mpHostConn.close(); mpHostConn = null; }
-          mpClientConns.forEach(entry => { try { entry.conn.close(); } catch (_) {} });
-          mpClientConns.clear();
-          if (mpPeer) { mpPeer.destroy(); mpPeer = null; }
+          if (sb && sbUserId && roomCode) {
+            sb.from('room_players').delete().eq('room_code', roomCode).eq('user_id', sbUserId).then(() => {});
+          }
+          if (sbChannel && sb) {
+            sb.removeChannel(sbChannel);
+            sbChannel = null;
+          }
         } catch (_) {}
+        mpClientConns.clear();
         mpMode = 'solo';
-        mpMyPlayerId = 'you';
+        mpHostId = null;
+        mpMyPlayerId = sbUserId || 'you';
       }
 
-      function mpBroadcast(payload, excludePeerId) {
-        if (mpMode !== 'host') return;
-        mpClientConns.forEach((entry, pid) => {
-          if (pid === excludePeerId) return;
-          if (entry.conn && entry.conn.open) {
-            try { entry.conn.send(payload); } catch (_) {}
-          }
-        });
+      function mpBroadcast(payload) {
+        if (!sbChannel) return;
+        try {
+          sbChannel.send({ type: 'broadcast', event: 'game', payload: { ...payload, _from: mpMyPlayerId } });
+        } catch (_) {}
       }
 
       function mpSendToPlayer(playerId, payload) {
-        if (mpMode !== 'host') return;
-        mpClientConns.forEach((entry) => {
-          if (entry.player && entry.player.id === playerId && entry.conn && entry.conn.open) {
-            try { entry.conn.send(payload); } catch (_) {}
-          }
-        });
+        mpBroadcast({ ...payload, _to: playerId });
       }
 
       function mpSendToHost(payload) {
-        if (mpMode === 'client' && mpHostConn && mpHostConn.open) {
-          try { mpHostConn.send(payload); } catch (_) {}
-        }
+        mpBroadcast({ ...payload, _to: mpHostId || 'HOST' });
       }
 
       function mpSendDrawEvent(payload) {
-        if (mpMode === 'host') mpBroadcast(payload);
-        else if (mpMode === 'client') mpSendToHost(payload);
+        if (mpMode === 'host' || mpMode === 'client') mpBroadcast(payload);
       }
 
       function setRoomLiveStatus(text, tone) {
@@ -2565,125 +2834,141 @@
         else pill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 text-[10px] font-bold';
       }
 
-      function mpSyncLobbyToClients() {
-        if (mpMode !== 'host') return;
-        const myName = playerNameInput.value.trim() || 'Player';
-        const lobbyPeers = [
-          { id: mpMyPlayerId, name: myName, sigil: selectedSigil, level: userLevel, isHost: true },
-          ...Array.from(mpClientConns.values()).map(e => ({
-            id: e.player.id, name: e.player.name, sigil: e.player.sigil, level: e.player.level, isHost: false
-          }))
-        ];
-        privateRoomState.connectedPeers = lobbyPeers.slice(1);
-        renderRoomLobby();
-        mpBroadcast({
-          type: 'LOBBY_STATE',
-          roomCode,
-          roomName: privateRoomState.name,
-          rounds: privateRoomState.rounds,
-          duration: privateRoomState.duration,
-          topicVibeId: selectedTopicVibe.id,
-          peers: lobbyPeers
-        });
+      function handleLiveFriendAccepted(fromName) {
+        if (!fromName) return;
+        const wasSent = sentRequests.some(s => s.toLowerCase() === fromName.toLowerCase());
+        if (wasSent) {
+          sentRequests = sentRequests.filter(s => s.toLowerCase() !== fromName.toLowerCase());
+          if (!friendsList.some(f => f.toLowerCase() === fromName.toLowerCase())) {
+            friendsList.unshift(fromName);
+          }
+          saveProfile();
+          updateFriendsBadge();
+          renderFriendsModal();
+          SFX.join();
+          showBannerToast(fromName + ' accepted your friend request!');
+        }
+        loadCloudFriends();
       }
 
-      function mpHandleIncomingHost(peerId, data) {
-        if (!data || !data.type) return;
-        const entry = mpClientConns.get(peerId);
-
-        if (data.type === 'HELLO') {
-          const pName = String(data.name || 'Player').trim().slice(0, 16) || 'Player';
-          const sig = SIGILS.find(s => s.id === (data.sigil && data.sigil.id)) || getSigilForName(pName);
-          const newPlayer = {
-            id: peerId,
-            name: pName,
-            level: Number(data.level) || 1,
-            score: 0,
-            karma: 100,
-            sigil: sig,
-            isHuman: true,
-            isRemoteHuman: true,
-            guessed: false
-          };
-          if (entry) entry.player = newPlayer;
+      function receiveLiveFriendRequest(fromName) {
+        if (!fromName) return;
+        if (!friendsList.some(f => f.toLowerCase() === fromName.toLowerCase()) &&
+            !incomingRequests.some(r => r.toLowerCase() === fromName.toLowerCase())) {
+          incomingRequests.unshift(fromName);
+          saveProfile();
+          updateFriendsBadge();
+          renderFriendsModal();
           SFX.join();
-          showBannerToast(pName + ' connected!');
-          mpSyncLobbyToClients();
-          // If currently in matchmaking modal and 4 players reached, auto-launch!
-          if (!matchmakingModal.classList.contains('hidden')) {
-            renderLiveMatchmakingQueue();
-            if (1 + mpClientConns.size >= 4) {
-              setTimeout(() => launchLiveMultiplayerMatchFromHost(true), 600);
-            }
+          showBannerToast(fromName + ' sent you a Friend Request!');
+        }
+        loadCloudFriends();
+      }
+
+      function syncPresenceRoster() {
+        if (!sbChannel) return;
+        const state = sbChannel.presenceState();
+        const present = [];
+        Object.keys(state).forEach(key => {
+          const metas = state[key];
+          if (metas && metas.length) {
+            const m = metas[metas.length - 1];
+            present.push({
+              id: m.id || key,
+              name: m.name || 'Player',
+              sigil: SIGILS.find(s => s.id === m.sigilId) || getSigilForName(m.name || 'Player'),
+              level: Number(m.level) || 1,
+              isHost: Boolean(m.isHost),
+              joinedAt: m.joinedAt || 0
+            });
+          }
+        });
+        present.sort((a, b) => (a.isHost ? -1 : b.isHost ? 1 : a.joinedAt - b.joinedAt));
+
+        // Ensure there is always a valid host (even if original host disconnected!)
+        const hostEntry = present.find(p => p.isHost) || present[0];
+        if (hostEntry) {
+          mpHostId = hostEntry.id;
+          hostEntry.isHost = true;
+          mpMode = (mpHostId === mpMyPlayerId) ? 'host' : 'client';
+        }
+
+        // Rebuild mpClientConns for host
+        mpClientConns.clear();
+        present.forEach(p => {
+          if (p.id !== mpMyPlayerId) {
+            mpClientConns.set(p.id, {
+              player: {
+                id: p.id,
+                name: p.name,
+                level: p.level,
+                score: 0,
+                karma: 100,
+                sigil: p.sigil,
+                isHuman: true,
+                isRemoteHuman: true,
+                guessed: false
+              }
+            });
+          }
+        });
+
+        privateRoomState.connectedPeers = present;
+        if (!roomLobbyModal.classList.contains('hidden')) renderRoomLobby();
+        if (!matchmakingModal.classList.contains('hidden')) {
+          renderLiveMatchmakingQueue(present);
+          if (mpMode === 'host' && present.length >= 4) {
+            setTimeout(() => launchLiveMultiplayerMatchFromHost(false), 600);
+          }
+        }
+      }
+
+      function handleSupabaseBroadcast(payload) {
+        if (!payload || !payload.type) return;
+        if (payload._from === mpMyPlayerId) return;
+        if (payload._to && payload._to !== mpMyPlayerId && !(payload._to === 'HOST' && mpMode === 'host')) return;
+
+        // Shared draw events (everyone renders live strokes)
+        if (payload.type === 'STROKE_START') { strokes.push(payload.stroke); redrawAllStrokes(); return; }
+        if (payload.type === 'STROKE_POINT') { if (strokes.length) { strokes[strokes.length - 1].points.push(payload.pt); redrawAllStrokes(); } return; }
+        if (payload.type === 'STROKE_SYNC') { if (strokes.length) strokes[strokes.length - 1] = payload.stroke; else strokes.push(payload.stroke); redrawAllStrokes(); return; }
+        if (payload.type === 'STROKE_UNDO') { if (strokes.length) { strokes.pop(); redrawAllStrokes(); } return; }
+        if (payload.type === 'STROKE_CLEAR') { strokes = []; redrawAllStrokes(); return; }
+
+        if (payload.type === 'REACTION') {
+          SFX.reaction();
+          spawnToast(payload.senderName + ' sent ' + payload.reaction);
+          return;
+        }
+        if (payload.type === 'FRIEND_REQ') {
+          if (!payload.targetId || payload.targetId === mpMyPlayerId) receiveLiveFriendRequest(payload.fromName);
+          return;
+        }
+        if (payload.type === 'FRIEND_ACCEPT') {
+          handleLiveFriendAccepted(payload.fromName);
+          return;
+        }
+
+        // Host-only handlers
+        if (mpMode === 'host') {
+          if (payload.type === 'WORD_PICKED' && players[drawerIndex] && players[drawerIndex].id === payload._from) {
+            launchActiveTurn(payload.wordObj);
+          } else if (payload.type === 'GUESS_SUBMIT') {
+            processPlayerGuess(payload._from, payload.text);
+          } else if (payload.type === 'STUMPED_REVEAL') {
+            const p = players.find(x => x.id === payload._from);
+            const nm = p ? p.name : 'Player';
+            addChat(nm, 'admitted they were stumped — revealing the word to learn!', 'hint');
+            mpBroadcast({ type: 'CHAT_MSG', sender: nm, text: 'admitted they were stumped — revealing the word to learn!', chatType: 'hint' });
+            finishTurn('Revealed to Learn ✨');
+          } else if (payload.type === 'KICK_VOTE') {
+            processKickVoteOnHost(payload._from, payload.targetId);
           }
           return;
         }
 
-        if (!entry || !entry.player) return;
-
-        if (data.type === 'WORD_PICKED' && players[drawerIndex] && players[drawerIndex].id === entry.player.id) {
-          launchActiveTurn(data.wordObj);
-        } else if (data.type === 'STROKE_START') {
-          strokes.push(data.stroke);
-          redrawAllStrokes();
-          mpBroadcast(data, peerId);
-        } else if (data.type === 'STROKE_POINT') {
-          if (strokes.length) {
-            strokes[strokes.length - 1].points.push(data.pt);
-            redrawAllStrokes();
-          }
-          mpBroadcast(data, peerId);
-        } else if (data.type === 'STROKE_SYNC') {
-          if (strokes.length) strokes[strokes.length - 1] = data.stroke;
-          else strokes.push(data.stroke);
-          redrawAllStrokes();
-          mpBroadcast(data, peerId);
-        } else if (data.type === 'STROKE_UNDO') {
-          if (strokes.length) { strokes.pop(); redrawAllStrokes(); }
-          mpBroadcast(data, peerId);
-        } else if (data.type === 'STROKE_CLEAR') {
-          strokes = [];
-          redrawAllStrokes();
-          mpBroadcast(data, peerId);
-        } else if (data.type === 'GUESS_SUBMIT') {
-          processPlayerGuess(entry.player.id, data.text);
-        } else if (data.type === 'REACTION') {
-          SFX.reaction();
-          spawnToast(data.senderName + ' sent ' + data.reaction);
-          mpBroadcast(data, peerId);
-        } else if (data.type === 'STUMPED_REVEAL') {
-          addChat(entry.player.name, 'admitted they were stumped — revealing the word to learn!', 'hint');
-          mpBroadcast({ type: 'CHAT_MSG', sender: entry.player.name, text: 'admitted they were stumped — revealing the word to learn!', chatType: 'hint' });
-          finishTurn('Revealed to Learn ✨');
-        } else if (data.type === 'FRIEND_REQ') {
-          if (data.targetId === mpMyPlayerId) {
-            receiveLiveFriendRequest(data.fromName);
-          } else {
-            mpSendToPlayer(data.targetId, { type: 'FRIEND_REQ', fromName: data.fromName });
-          }
-        }
-      }
-
-      function mpHandleIncomingClient(data) {
-        if (!data || !data.type) return;
-
-        if (data.type === 'LOBBY_STATE') {
-          roomCode = data.roomCode;
-          privateRoomState.name = data.roomName;
-          privateRoomState.rounds = data.rounds;
-          privateRoomState.duration = data.duration;
-          privateRoomState.connectedPeers = data.peers || [];
-          document.getElementById('roomLobbyTitle').textContent = data.roomName;
-          document.getElementById('roomLobbyCodeBadge').textContent = roomCode;
-          document.getElementById('roomLobbyMeta').textContent = data.rounds + ' Rounds · ' + data.duration + 's Draw Time';
-          document.getElementById('roomShareUrlInput').value = getShareableRoomUrl();
-          setRoomLiveStatus('● Live Connected', 'live');
-          if (!matchmakingModal.classList.contains('hidden')) {
-            renderLiveMatchmakingQueue(data.peers);
-          } else {
-            renderRoomLobby();
-          }
-        } else if (data.type === 'MATCH_START') {
+        // Client-only handlers
+        if (payload.type === 'MATCH_START') {
           clearAllTimers();
           roomLobbyModal.classList.add('hidden');
           matchmakingModal.classList.add('hidden');
@@ -2692,13 +2977,10 @@
           lobbyScreen.classList.add('hidden');
           gameScreen.classList.remove('hidden');
 
-          totalRounds = data.rounds || 3;
-          turnDuration = data.turnDuration || 55;
-          activeRoomTitle = data.roomName || 'Live Room';
-          players = data.players.map(p => ({
-            ...p,
-            isRemoteHuman: p.id !== mpMyPlayerId
-          }));
+          totalRounds = payload.rounds || 3;
+          turnDuration = payload.turnDuration || 55;
+          activeRoomTitle = payload.roomName || 'Live Room';
+          players = payload.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
           mutedPlayerIds.clear();
           kickVotes = {};
           chatFeed.innerHTML = '';
@@ -2712,17 +2994,19 @@
             renderPlayers();
             addChat('Studio', 'Joined live match in ' + activeRoomTitle + '!', 'system');
           });
-        } else if (data.type === 'TURN_START') {
+        } else if (payload.type === 'TURN_START') {
           clearAllTimers();
           turnActive = false;
           userGuessedThisTurn = false;
           strokes = [];
           revealedIndices.clear();
           stumpedWrap.classList.add('hidden');
-          currentRound = data.currentRound;
-          drawerIndex = data.drawerIndex;
-          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          currentRound = payload.currentRound;
+          drawerIndex = payload.drawerIndex;
+          players = payload.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
           roundBadge.textContent = 'Round ' + currentRound + '/' + totalRounds;
+          const inlineRoundEl = document.getElementById('inlineRoundPill');
+          if (inlineRoundEl) inlineRoundEl.textContent = 'R' + currentRound + '/' + totalRounds;
           redrawAllStrokes();
           renderPlayers();
           const drawer = players[drawerIndex];
@@ -2741,192 +3025,112 @@
             wordPromptDisplay.textContent = '• • •';
             inlineWordDisplay.textContent = '• • •';
           }
-        } else if (data.type === 'WORD_CHOICES') {
-          showWordPickerModal(data.choices);
-        } else if (data.type === 'TURN_ACTIVE') {
-          drawerIndex = data.drawerIndex;
-          turnDuration = data.turnDuration;
-          launchActiveTurn(data.wordObj);
-        } else if (data.type === 'TIMER_SYNC') {
-          timerSeconds = data.timerSeconds;
-          if (Array.isArray(data.revealed)) {
-            revealedIndices = new Set(data.revealed);
+        } else if (payload.type === 'WORD_CHOICES') {
+          showWordPickerModal(payload.choices);
+        } else if (payload.type === 'TURN_ACTIVE') {
+          drawerIndex = payload.drawerIndex;
+          turnDuration = payload.turnDuration;
+          launchActiveTurn(payload.wordObj);
+        } else if (payload.type === 'TIMER_SYNC') {
+          timerSeconds = payload.timerSeconds;
+          if (Array.isArray(payload.revealed)) {
+            revealedIndices = new Set(payload.revealed);
             updateWordDisplay();
           }
           updateTimerUi();
           updateStumpedButtonVisibility();
-        } else if (data.type === 'STROKE_START') {
-          strokes.push(data.stroke);
-          redrawAllStrokes();
-        } else if (data.type === 'STROKE_POINT') {
-          if (strokes.length) { strokes[strokes.length - 1].points.push(data.pt); redrawAllStrokes(); }
-        } else if (data.type === 'STROKE_SYNC') {
-          if (strokes.length) strokes[strokes.length - 1] = data.stroke;
-          else strokes.push(data.stroke);
-          redrawAllStrokes();
-        } else if (data.type === 'STROKE_UNDO') {
-          if (strokes.length) { strokes.pop(); redrawAllStrokes(); }
-        } else if (data.type === 'STROKE_CLEAR') {
-          strokes = [];
-          redrawAllStrokes();
-        } else if (data.type === 'CHAT_MSG') {
-          addChat(data.sender, data.text, data.chatType);
-          if (data.chatType === 'success') SFX.correct();
-          else if (data.chatType === 'hint') SFX.close();
-          else if (data.chatType === 'warn') SFX.warn();
+        } else if (payload.type === 'CHAT_MSG') {
+          addChat(payload.sender, payload.text, payload.chatType);
+          if (payload.chatType === 'success') SFX.correct();
+          else if (payload.chatType === 'hint') SFX.close();
+          else if (payload.chatType === 'warn') SFX.warn();
           else SFX.tap();
-        } else if (data.type === 'PLAYER_GUESSED') {
-          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
-          if (data.playerId === mpMyPlayerId) {
+        } else if (payload.type === 'PLAYER_GUESSED') {
+          players = payload.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          if (payload.playerId === mpMyPlayerId) {
             userGuessedThisTurn = true;
             updateWordDisplay();
             addXp(20);
           }
           renderPlayers();
           updateStumpedButtonVisibility();
-        } else if (data.type === 'REACTION') {
-          SFX.reaction();
-          spawnToast(data.senderName + ' sent ' + data.reaction);
-        } else if (data.type === 'TURN_END') {
-          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
-          activeWordObj = data.wordObj;
+        } else if (payload.type === 'TURN_END') {
+          players = payload.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          activeWordObj = payload.wordObj;
           renderPlayers();
           turnActive = true;
-          finishTurn(data.reason);
-        } else if (data.type === 'PODIUM') {
-          players = data.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
-          activeRoomTitle = data.roomName;
-          totalRounds = data.totalRounds;
+          finishTurn(payload.reason);
+        } else if (payload.type === 'PODIUM') {
+          players = payload.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          activeRoomTitle = payload.roomName;
+          totalRounds = payload.totalRounds;
           showFinalPodium();
-        } else if (data.type === 'FRIEND_REQ') {
-          receiveLiveFriendRequest(data.fromName);
+        } else if (payload.type === 'PLAYER_REMOVED') {
+          players = payload.players.map(p => ({ ...p, isRemoteHuman: p.id !== mpMyPlayerId }));
+          drawerIndex = payload.drawerIndex;
+          renderPlayers();
+          updateStumpedButtonVisibility();
+        } else if (payload.type === 'KICKED') {
+          clearAllTimers();
+          mpCleanup();
+          gameScreen.classList.add('hidden');
+          lobbyScreen.classList.remove('hidden');
+          showBannerToast('You were removed from the room by majority vote.');
         }
       }
 
-      function receiveLiveFriendRequest(fromName) {
-        if (!fromName) return;
-        if (!friendsList.some(f => f.toLowerCase() === fromName.toLowerCase()) &&
-            !incomingRequests.some(r => r.toLowerCase() === fromName.toLowerCase())) {
-          incomingRequests.unshift(fromName);
-          saveProfile();
-          updateFriendsBadge();
-          renderFriendsModal();
-          SFX.join();
-          showBannerToast(fromName + ' sent you a Friend Request!');
-        }
-      }
-
-      function hostPeerRoom(code, onReady) {
-        mpCleanup();
-        if (typeof Peer === 'undefined') {
+      async function connectSupabaseRoomChannel(code, isHostRole) {
+        await mpCleanup();
+        if (!sb) {
           setRoomLiveStatus('● Offline Mode', 'err');
-          showBannerToast('Multiplayer library unavailable offline.');
+          showBannerToast('Supabase offline — check internet connection.');
           return;
         }
-        mpMode = 'host';
+        if (!sbUserId) await initSupabaseCloud();
+        mpMyPlayerId = sbUserId || ('guest_' + Math.random().toString(36).slice(2, 8));
+        mpMode = isHostRole ? 'host' : 'client';
+        if (isHostRole) mpHostId = mpMyPlayerId;
         roomCode = code;
-        const hostPeerId = 'looma-room-' + roomCode.toLowerCase();
-        setRoomLiveStatus('● Creating Live Room...', 'wait');
+        setRoomLiveStatus('● Connecting to Cloud...', 'wait');
 
-        try {
-          mpPeer = new Peer(hostPeerId);
-        } catch (_) {
-          setRoomLiveStatus('● Connection Error', 'err');
-          return;
-        }
-
-        mpPeer.on('open', (id) => {
-          mpMyPlayerId = id;
-          setRoomLiveStatus('● Live · Ready for Players', 'live');
-          if (typeof onReady === 'function') onReady(id);
+        const myName = playerNameInput.value.trim() || 'Player';
+        sbChannel = sb.channel('looma-room:' + code.toUpperCase(), {
+          config: {
+            presence: { key: mpMyPlayerId },
+            broadcast: { self: false }
+          }
         });
 
-        mpPeer.on('connection', (conn) => {
-          if (mpClientConns.size >= 7) {
-            conn.on('open', () => conn.close());
-            return;
-          }
-          mpClientConns.set(conn.peer, { conn, player: null });
-          conn.on('data', (data) => mpHandleIncomingHost(conn.peer, data));
-          conn.on('close', () => {
-            const left = mpClientConns.get(conn.peer);
-            mpClientConns.delete(conn.peer);
-            if (left && left.player) {
-              SFX.leave();
-              showBannerToast(left.player.name + ' disconnected');
-              if (!gameScreen.classList.contains('hidden')) {
-                removePlayerFromRoom(left.player.id);
-              } else {
-                mpSyncLobbyToClients();
-                if (!matchmakingModal.classList.contains('hidden')) renderLiveMatchmakingQueue();
-              }
+        sbChannel
+          .on('presence', { event: 'sync' }, () => syncPresenceRoster())
+          .on('presence', { event: 'join' }, ({ key }) => {
+            if (key !== mpMyPlayerId) SFX.join();
+          })
+          .on('presence', { event: 'leave' }, ({ key }) => {
+            if (key !== mpMyPlayerId && mpMode === 'host' && !gameScreen.classList.contains('hidden')) {
+              removePlayerFromRoom(key);
             }
-          });
-        });
+          })
+          .on('broadcast', { event: 'game' }, ({ payload }) => handleSupabaseBroadcast(payload));
 
-        mpPeer.on('error', (err) => {
-          if (err && err.type === 'unavailable-id') {
-            // Room ID already exists — join it as client if matchmaking!
-            if (typeof onReady === 'function') onReady(null, 'ID_TAKEN');
-          } else {
-            setRoomLiveStatus('● Network Retry...', 'err');
+        sbChannel.subscribe(async (status) => {
+          if (status === 'SUBSCRIBED') {
+            setRoomLiveStatus('● Live Cloud Room', 'live');
+            await sbChannel.track({
+              id: mpMyPlayerId,
+              name: myName,
+              sigilId: selectedSigil.id,
+              level: userLevel,
+              isHost: isHostRole,
+              joinedAt: Date.now()
+            });
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setRoomLiveStatus('● Reconnecting...', 'err');
           }
         });
       }
 
-      function joinPeerRoom(code, onConnected) {
-        mpCleanup();
-        if (typeof Peer === 'undefined') {
-          setRoomLiveStatus('● Offline Mode', 'err');
-          showBannerToast('Multiplayer library unavailable offline.');
-          return;
-        }
-        mpMode = 'client';
-        roomCode = code;
-        const targetHostId = 'looma-room-' + roomCode.toLowerCase();
-        setRoomLiveStatus('● Connecting to Host...', 'wait');
-
-        try {
-          mpPeer = new Peer();
-        } catch (_) {
-          setRoomLiveStatus('● Connection Error', 'err');
-          return;
-        }
-
-        mpPeer.on('open', (myId) => {
-          mpMyPlayerId = myId;
-          mpHostConn = mpPeer.connect(targetHostId, { reliable: true });
-          mpHostConn.on('open', () => {
-            setRoomLiveStatus('● Live Connected', 'live');
-            mpHostConn.send({
-              type: 'HELLO',
-              name: playerNameInput.value.trim() || 'Player',
-              sigil: selectedSigil,
-              level: userLevel
-            });
-            SFX.join();
-            if (typeof onConnected === 'function') onConnected(true);
-          });
-          mpHostConn.on('data', (data) => mpHandleIncomingClient(data));
-          mpHostConn.on('close', () => {
-            showBannerToast('Host closed the room.');
-            mpCleanup();
-            roomLobbyModal.classList.add('hidden');
-            matchmakingModal.classList.add('hidden');
-          });
-          mpHostConn.on('error', () => {
-            setRoomLiveStatus('● Room Not Found', 'err');
-            if (typeof onConnected === 'function') onConnected(false);
-          });
-        });
-
-        mpPeer.on('error', () => {
-          setRoomLiveStatus('● Room Not Found', 'err');
-          if (typeof onConnected === 'function') onConnected(false);
-        });
-      }
-
-      function launchLiveMultiplayerMatchFromHost(fillWithBotsIfNeeded) {
+      async function launchLiveMultiplayerMatchFromHost(fillWithBotsIfNeeded) {
         const myName = playerNameInput.value.trim() || 'Player';
         const hostPlayer = {
           id: mpMyPlayerId,
@@ -2965,6 +3169,10 @@
         if (allPlayers.length < 2) {
           showBannerToast('Wait for at least 1 player to connect!');
           return;
+        }
+
+        if (sb && roomCode) {
+          try { await sb.from('rooms').update({ status: 'playing' }).eq('code', roomCode); } catch (_) {}
         }
 
         clearAllTimers();
@@ -3019,7 +3227,7 @@
         });
       }
 
-      // --- Real 4-Player Live Matchmaking Queue (with optional AI Fill if quiet) ---
+      // --- Global 4-Player Matchmaking Queue (Backed by Supabase `rooms` + Realtime) ---
       function cancelMatchmaking() {
         matchmakingTimers.forEach(t => clearTimeout(t));
         matchmakingTimers = [];
@@ -3042,9 +3250,6 @@
           }));
         } else {
           shown.push({ name: myName, sigil: selectedSigil, tag: 'You' });
-          mpClientConns.forEach(e => {
-            if (e.player) shown.push({ name: e.player.name, sigil: e.player.sigil, tag: 'Live' });
-          });
         }
 
         for (let i = 0; i < 4; i++) {
@@ -3069,68 +3274,124 @@
         document.getElementById('mmProgressBar').style.width = Math.min(100, (count / 4) * 100) + '%';
         document.getElementById('mmStatusTitle').textContent = count >= 4
           ? 'Match Found! (4/4 Live)'
-          : 'Searching for live players (' + count + '/4)...';
+          : 'Global Matchmaking (' + count + '/4)...';
       }
 
-      function startFourPlayerMatchmaking(teammates) {
+      async function startFourPlayerMatchmaking(teammates) {
         cancelMatchmaking();
         const lockedPeers = (teammates || []).slice(0, 3);
-        const pubQueueCode = 'PUB-' + selectedTopicVibe.id.toUpperCase().slice(0, 4);
-
         privateRoomState.name = selectedTopicVibe.deck ? selectedTopicVibe.badge : RANDOM_VIBES[Math.floor(Math.random() * RANDOM_VIBES.length)];
         privateRoomState.rounds = 3;
         privateRoomState.duration = 55;
         privateRoomState.customWords = [];
 
-        document.getElementById('mmModeBadge').textContent = lockedPeers.length > 0 ? 'Live Squad 4P Queue' : 'Live Random 4P Queue';
-        document.getElementById('mmStatusSub').textContent = 'AI Vibe: ' + selectedTopicVibe.badge + ' · Connecting to live players...';
+        document.getElementById('mmModeBadge').textContent = lockedPeers.length > 0 ? 'Global Squad 4P Queue' : 'Global Random 4P Queue';
+        document.getElementById('mmStatusSub').textContent = 'AI Vibe: ' + selectedTopicVibe.badge + ' · Searching global Supabase rooms...';
         document.getElementById('mmFillBotsBtn').classList.add('hidden');
         matchmakingModal.classList.remove('hidden');
         SFX.select();
         renderLiveMatchmakingQueue();
 
-        // Try hosting the live public queue room for this vibe; if someone is already hosting it, join them live!
-        hostPeerRoom(pubQueueCode, (id, err) => {
-          if (err === 'ID_TAKEN') {
-            joinPeerRoom(pubQueueCode, (ok) => {
-              if (!ok) {
-                document.getElementById('mmStatusSub').textContent = 'No live host available right now — you can play with AI or share a Room Link.';
-                document.getElementById('mmFillBotsBtn').classList.remove('hidden');
-              }
-            });
-          } else {
-            renderLiveMatchmakingQueue();
-          }
-        });
+        let targetCode = null;
+        let hostingNew = true;
 
-        // After 5 seconds of live search, offer an honest "Play Now with AI" option while continuing to wait for real players
+        if (sb && sbUserId) {
+          try {
+            const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+            const { data: openRooms } = await sb
+              .from('rooms')
+              .select('code, name, host_id')
+              .eq('is_public', true)
+              .eq('status', 'waiting')
+              .eq('topic_vibe', selectedTopicVibe.id)
+              .gte('created_at', cutoff)
+              .order('created_at', { ascending: true })
+              .limit(5);
+
+            if (openRooms && openRooms.length) {
+              for (const r of openRooms) {
+                const { count } = await sb.from('room_players').select('*', { count: 'exact', head: true }).eq('room_code', r.code);
+                if ((count || 0) < 4) {
+                  targetCode = r.code;
+                  hostingNew = false;
+                  break;
+                }
+              }
+            }
+
+            if (!targetCode) {
+              targetCode = 'PUB-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+              hostingNew = true;
+              await sb.from('rooms').insert({
+                code: targetCode,
+                name: privateRoomState.name,
+                host_id: sbUserId,
+                topic_vibe: selectedTopicVibe.id,
+                is_public: true,
+                max_players: 4,
+                rounds: 3,
+                turn_duration: 55,
+                status: 'waiting'
+              });
+            }
+            await sb.from('room_players').upsert({ room_code: targetCode, user_id: sbUserId, score: 0 }, { onConflict: 'room_code,user_id' });
+          } catch (_) {}
+        }
+
+        if (!targetCode) targetCode = 'PUB-' + selectedTopicVibe.id.toUpperCase().slice(0, 4);
+        await connectSupabaseRoomChannel(targetCode, hostingNew);
+
         const fillHintTimer = setTimeout(() => {
-          if (!matchmakingModal.classList.contains('hidden')) {
-            document.getElementById('mmStatusSub').textContent = 'Waiting for real players online · Or fill open seats with AI to start now';
+          if (!matchmakingModal.classList.contains('hidden') && mpMode !== 'client') {
+            document.getElementById('mmStatusSub').textContent = 'Waiting for global players · Or fill open seats with AI to start now';
             document.getElementById('mmFillBotsBtn').classList.remove('hidden');
           }
         }, 5000);
         matchmakingTimers.push(fillHintTimer);
       }
 
-      // --- Private Room Waiting Lobby (REAL Shareable Link, Live Players Connect, Host Starts Match) ---
-      function openPrivateRoomLobby(codeOverride, asClient) {
+      // --- Private Room Waiting Lobby (Backed by Supabase `rooms` + Shareable Link) ---
+      async function openPrivateRoomLobby(codeOverride, asClient) {
         roomCode = codeOverride || ('LOOMA-' + Math.random().toString(36).slice(2, 6).toUpperCase());
+        privateRoomState.connectedPeers = [];
+        createRoomModal.classList.add('hidden');
+        roomLobbyModal.classList.remove('hidden');
+
+        if (sb && sbUserId) {
+          try {
+            if (asClient) {
+              const { data: roomRow } = await sb.from('rooms').select('*').eq('code', roomCode).maybeSingle();
+              if (roomRow) {
+                privateRoomState.name = roomRow.name || 'Private Room';
+                privateRoomState.rounds = roomRow.rounds || 3;
+                privateRoomState.duration = roomRow.turn_duration || 60;
+              }
+              await sb.from('room_players').upsert({ room_code: roomCode, user_id: sbUserId, score: 0 }, { onConflict: 'room_code,user_id' });
+            } else {
+              await sb.from('rooms').upsert({
+                code: roomCode,
+                name: privateRoomState.name,
+                host_id: sbUserId,
+                topic_vibe: selectedTopicVibe.id,
+                is_public: false,
+                max_players: 8,
+                rounds: privateRoomState.rounds,
+                turn_duration: privateRoomState.duration,
+                status: 'waiting'
+              }, { onConflict: 'code' });
+              await sb.from('room_players').upsert({ room_code: roomCode, user_id: sbUserId, score: 0 }, { onConflict: 'room_code,user_id' });
+            }
+          } catch (_) {}
+        }
+
         document.getElementById('roomLobbyTitle').textContent = privateRoomState.name;
         document.getElementById('roomLobbyCodeBadge').textContent = roomCode;
         document.getElementById('roomLobbyMeta').textContent = privateRoomState.rounds + ' Rounds · ' + privateRoomState.duration + 's Draw Time';
         document.getElementById('roomShareUrlInput').value = getShareableRoomUrl();
-        privateRoomState.connectedPeers = [];
-        createRoomModal.classList.add('hidden');
-        roomLobbyModal.classList.remove('hidden');
         renderRoomLobby();
         if (window.lucide) window.lucide.createIcons();
 
-        if (asClient) {
-          joinPeerRoom(roomCode);
-        } else {
-          hostPeerRoom(roomCode, () => renderRoomLobby());
-        }
+        await connectSupabaseRoomChannel(roomCode, !asClient);
       }
 
       function renderRoomLobby() {
@@ -3138,15 +3399,9 @@
         const myName = playerNameInput.value.trim() || 'Player';
         list.innerHTML = '';
 
-        let lobbyList = [];
-        if (mpMode === 'client' && privateRoomState.connectedPeers.length > 0) {
-          lobbyList = privateRoomState.connectedPeers;
-        } else {
-          lobbyList = [
-            { id: mpMyPlayerId, name: myName, sigil: selectedSigil, isHost: true },
-            ...privateRoomState.connectedPeers
-          ];
-        }
+        const lobbyList = privateRoomState.connectedPeers.length > 0
+          ? privateRoomState.connectedPeers
+          : [{ id: mpMyPlayerId, name: myName, sigil: selectedSigil, isHost: mpMode !== 'client' }];
 
         const total = lobbyList.length;
         document.getElementById('roomConnectedCount').textContent = String(total);
@@ -3159,7 +3414,7 @@
           row.innerHTML =
             '<div class="flex items-center gap-2.5">' +
               '<div class="w-8 h-8 rounded-full bg-gradient-to-br ' + sig.grad + ' text-white text-sm flex items-center justify-center">' + sig.icon + '</div>' +
-              '<div><div class="text-xs font-bold txt-primary">' + escapeHtml(p.name) + (isMe ? ' (You)' : '') + '</div><div class="text-[10px] text-emerald-400 font-semibold">' + (p.isHost ? 'Room Host · Ready' : 'Live Connected') + '</div></div>' +
+              '<div><div class="text-xs font-bold txt-primary">' + escapeHtml(p.name) + (isMe ? ' (You)' : '') + '</div><div class="text-[10px] text-emerald-400 font-semibold">' + (p.isHost ? 'Room Host · Live' : 'Cloud Connected') + '</div></div>' +
             '</div>' +
             (p.isHost
               ? '<span class="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-400 text-[10px] font-bold">HOST</span>'
@@ -3197,7 +3452,68 @@
       document.getElementById('squadInviteFriendsBtn').addEventListener('click', () => openFriendsModal('squad'));
       document.getElementById('cancelMatchmakingBtn').addEventListener('click', () => { SFX.tap(); cancelMatchmaking(); });
 
-      document.getElementById('openFriendsBtn').addEventListener('click', () => openFriendsModal('squad'));
+      document.getElementById('openFriendsBtn').addEventListener('click', () => { loadCloudFriends(); openFriendsModal('squad'); });
+
+      // Cloud Account Modal listeners
+      const accountModal = document.getElementById('accountModal');
+      document.getElementById('openAccountBtn').addEventListener('click', () => {
+        SFX.select();
+        document.getElementById('accountHandleText').textContent = playerNameInput.value.trim() || 'Player';
+        accountModal.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      });
+      document.getElementById('closeAccountBtn').addEventListener('click', () => {
+        SFX.tap();
+        accountModal.classList.add('hidden');
+      });
+      accountModal.addEventListener('click', (e) => {
+        if (e.target === accountModal) { SFX.tap(); accountModal.classList.add('hidden'); }
+      });
+
+      document.getElementById('cloudAuthForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        const email = document.getElementById('authEmailInput').value.trim();
+        const password = document.getElementById('authPassInput').value;
+        if (!email || password.length < 6) return;
+        SFX.select();
+        const { error } = await sb.auth.signUp({ email, password });
+        if (error) {
+          showBannerToast(error.message || 'Could not save account');
+        } else {
+          showBannerToast('Account saved! Check email if verification is enabled.');
+          await initSupabaseCloud();
+          accountModal.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('authSignInBtn').addEventListener('click', async () => {
+        if (!sb) return;
+        const email = document.getElementById('authEmailInput').value.trim();
+        const password = document.getElementById('authPassInput').value;
+        if (!email || password.length < 6) {
+          showBannerToast('Enter email and password first');
+          return;
+        }
+        SFX.select();
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          showBannerToast(error.message || 'Sign in failed');
+        } else {
+          showBannerToast('Signed in to Looma Cloud!');
+          await initSupabaseCloud();
+          accountModal.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('authSignOutBtn').addEventListener('click', async () => {
+        if (!sb) return;
+        SFX.leave();
+        await sb.auth.signOut();
+        showBannerToast('Signed out');
+        accountModal.classList.add('hidden');
+        await initSupabaseCloud();
+      });
       document.getElementById('closeFriendsBtn').addEventListener('click', () => { SFX.tap(); friendsModal.classList.add('hidden'); });
       document.getElementById('friendsTabListBtn').addEventListener('click', () => { SFX.tap(); setFriendsTab('friends'); });
       document.getElementById('friendsTabReqBtn').addEventListener('click', () => { SFX.tap(); setFriendsTab('requests'); });
@@ -3404,12 +3720,23 @@
       });
 
       guessInput.addEventListener('focus', () => {
+        if (keyboardBlurTimer) { clearTimeout(keyboardBlurTimer); keyboardBlurTimer = null; }
         setTimeout(syncViewportHeight, 120);
+      });
+
+      guessInput.addEventListener('blur', () => {
+        keyboardBlurTimer = setTimeout(() => {
+          syncViewportHeight();
+        }, 140);
       });
 
       document.getElementById('continueTurnBtn').addEventListener('click', () => {
         SFX.tap();
-        advanceAfterDiscovery();
+        if (mpMode === 'client') {
+          discoveryModal.classList.add('hidden');
+        } else {
+          advanceAfterDiscovery();
+        }
       });
 
       document.getElementById('playAgainBtn').addEventListener('click', () => {
@@ -3425,6 +3752,8 @@
 
       document.getElementById('podiumLobbyBtn').addEventListener('click', () => {
         SFX.tap();
+        clearAllTimers();
+        mpCleanup();
         podiumModal.classList.add('hidden');
         gameScreen.classList.add('hidden');
         lobbyScreen.classList.remove('hidden');
@@ -3443,7 +3772,18 @@
         renderXp();
         updateFriendsBadge();
         renderSquadSlots();
-        try {
+        initSupabaseCloud().then(() => {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            const urlRoom = params.get('room');
+            if (urlRoom && urlRoom.trim()) {
+              privateRoomState.name = 'Joining Live Room...';
+              privateRoomState.connectedPeers = [];
+              openPrivateRoomLobby(urlRoom.trim().toUpperCase(), true);
+            }
+          } catch (_) {}
+        });
+        if (false) {
           const params = new URLSearchParams(window.location.search);
           const urlRoom = params.get('room');
           if (urlRoom && urlRoom.trim()) {
@@ -3451,7 +3791,7 @@
             privateRoomState.connectedPeers = [];
             openPrivateRoomLobby(urlRoom.trim().toUpperCase(), true);
           }
-        } catch (_) {}
+        }
         if (window.lucide) window.lucide.createIcons();
       };
     })();
