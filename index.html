@@ -1352,7 +1352,7 @@
 
       async function syncProfileToCloud() {
         if (!sb || !sbUserId) return;
-        const desiredName = (playerNameInput.value.trim() || 'Player').slice(0, 16);
+        const desiredName = (playerNameInput.value.trim() || 'Player').replace(/\s+/g, ' ').slice(0, 16);
         const payload = {
           id: sbUserId,
           username: desiredName,
@@ -2610,20 +2610,49 @@
           return;
         }
 
+        if (sb && !sbUserId) {
+          await initSupabaseCloud();
+        }
         if (sb && sbUserId) {
           try {
             let targetUuid = (targetPlayerId && targetPlayerId.length > 20) ? targetPlayerId : null;
+            let matchedName = clean;
             if (!targetUuid) {
-              const { data: found } = await sb.from('profiles').select('id, username').ilike('username', clean).limit(1).maybeSingle();
-              if (found && found.id !== sbUserId) targetUuid = found.id;
+              // 1) Exact case-insensitive match (excluding self)
+              const { data: exactRows } = await sb
+                .from('profiles')
+                .select('id, username')
+                .ilike('username', clean)
+                .neq('id', sbUserId)
+                .limit(1);
+              if (exactRows && exactRows.length) {
+                targetUuid = exactRows[0].id;
+                matchedName = exactRows[0].username;
+              } else {
+                // 2) Prefix / partial match (handles suffixes like Vaibhav_4k2 or full names)
+                const { data: partialRows } = await sb
+                  .from('profiles')
+                  .select('id, username')
+                  .ilike('username', clean + '%')
+                  .neq('id', sbUserId)
+                  .order('created_at', { ascending: false })
+                  .limit(1);
+                if (partialRows && partialRows.length) {
+                  targetUuid = partialRows[0].id;
+                  matchedName = partialRows[0].username;
+                }
+              }
             }
             if (targetUuid) {
               await sb.from('friendships').upsert({ requester_id: sbUserId, addressee_id: targetUuid, status: 'pending' }, { onConflict: 'requester_id,addressee_id' });
             } else {
-              showBannerToast('No Looma player named "' + clean + '" found yet');
+              showBannerToast('No player "' + clean + '" found — ask them to refresh & check green cloud dot');
               return;
             }
           } catch (_) {}
+        } else if (sb && !sbUserId) {
+          showBannerToast('Cloud not connected — enable Anonymous Sign-Ins in Supabase Auth');
+          return;
         }
 
         sentRequests.unshift(clean);
@@ -3607,10 +3636,14 @@
         launchLiveMultiplayerMatchFromHost(false);
       });
 
+      let nameSyncTimer = null;
       playerNameInput.addEventListener('input', () => {
         if (activeLobbyMode === 'squad') renderSquadSlots();
+        if (nameSyncTimer) clearTimeout(nameSyncTimer);
+        nameSyncTimer = setTimeout(() => { saveProfile(); }, 450);
       });
       playerNameInput.addEventListener('change', saveProfile);
+      playerNameInput.addEventListener('blur', saveProfile);
 
       // Clean backdrop-tap & Escape dismissal for dismissible modals
       [friendsModal, createRoomModal, playerActionModal, leaveConfirmModal, roomLobbyModal].forEach(modal => {
