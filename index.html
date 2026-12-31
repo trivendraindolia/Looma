@@ -861,6 +861,8 @@
       let sb = null;
       let sbUserId = null;
       let roomChannel = null;
+      let globalPresenceChannel = null;
+      let onlineUserIds = new Set();
       let mpMode = 'solo'; // 'solo' | 'host' | 'client'
       let mpMyPlayerId = 'you';
       let roomCode = '';
@@ -2964,10 +2966,46 @@ const RAW_WORDS = [
           } else {
             await syncProfileToSupabase();
           }
+          await startGlobalOnlinePresence();
           await refreshFriendsFromCloud();
         } catch (_) {
           handleStatusBadge.textContent = 'Local Mode';
         }
+      }
+
+      async function startGlobalOnlinePresence() {
+        if (!sb || !sbUserId) return;
+        try {
+          if (globalPresenceChannel) {
+            try { await sb.removeChannel(globalPresenceChannel); } catch (_) {}
+          }
+          globalPresenceChannel = sb.channel('looma-online-presence', {
+            config: { presence: { key: sbUserId } }
+          });
+          const syncOnline = () => {
+            const st = globalPresenceChannel.presenceState();
+            onlineUserIds = new Set(Object.keys(st || {}));
+            // Automatically remove any invited friend who just went offline
+            const beforeLen = invitedFriends.length;
+            invitedFriends = invitedFriends.filter(f => onlineUserIds.has(f.id));
+            if (invitedFriends.length !== beforeLen) renderSquadSlots();
+            updateFriendsUI();
+          };
+          globalPresenceChannel
+            .on('presence', { event: 'sync' }, syncOnline)
+            .on('presence', { event: 'join' }, syncOnline)
+            .on('presence', { event: 'leave' }, syncOnline);
+
+          await globalPresenceChannel.subscribe(async (status) => {
+            if (status === 'SUBSCRIBED') {
+              await globalPresenceChannel.track({
+                id: sbUserId,
+                name: sanitizeHandle(playerNameInput.value) || 'Player',
+                online_at: Date.now()
+              });
+            }
+          });
+        } catch (_) {}
       }
 
       async function syncProfileToSupabase() {
@@ -3040,22 +3078,38 @@ const RAW_WORDS = [
         if (!friendsList.length) {
           fl.innerHTML = '<div class="text-center py-6 text-xs txt-muted">No friends yet. Search a unique @handle above!</div>';
         } else {
-          friendsList.forEach(f => {
-            const inSquad = invitedFriends.some(x => x.id === f.id);
+          const sortedFriends = friendsList.slice().sort((a, b) => (onlineUserIds.has(b.id) ? 1 : 0) - (onlineUserIds.has(a.id) ? 1 : 0));
+          sortedFriends.forEach(f => {
+            const isOnline = onlineUserIds.has(f.id);
+            const inSquad = isOnline && invitedFriends.some(x => x.id === f.id);
             const row = document.createElement('div');
-            row.className = 'flex items-center justify-between px-3 py-2 rounded-xl subtle-box';
+            row.className = 'flex items-center justify-between px-3 py-2 rounded-xl subtle-box ' + (isOnline ? '' : 'opacity-75');
+            const statusDot = isOnline
+              ? '<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Online · Lv.' + f.level + '</span>'
+              : '<span class="inline-flex items-center gap-1 text-[10px] font-semibold txt-muted"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Offline · Lv.' + f.level + '</span>';
+            const actionBtn = isOnline
+              ? '<button type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ' + (inSquad ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-600 hover:bg-blue-500 text-white') + '">' + (inSquad ? 'Added ✓' : 'Invite') + '</button>'
+              : '<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold subtle-box txt-muted cursor-not-allowed select-none">Offline</span>';
+
             row.innerHTML =
               '<div class="flex items-center gap-2 min-w-0">' +
                 renderAvatarSvg(f.avatar, 28) +
-                '<div class="min-w-0"><div class="text-xs font-bold txt-primary truncate">@' + escapeHtml(f.name) + '</div><div class="text-[10px] txt-muted">Lv.' + f.level + '</div></div>' +
+                '<div class="min-w-0"><div class="text-xs font-bold txt-primary truncate">@' + escapeHtml(f.name) + '</div>' + statusDot + '</div>' +
               '</div>' +
-              '<button type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ' + (inSquad ? 'bg-emerald-500/20 text-emerald-400' : 'bg-blue-600 text-white') + '">' + (inSquad ? 'Added ✓' : 'Invite') + '</button>';
-            row.querySelector('button').addEventListener('click', () => {
-              if (inSquad) invitedFriends = invitedFriends.filter(x => x.id !== f.id);
-              else invitedFriends.push(f);
-              renderSquadSlots();
-              updateFriendsUI();
-            });
+              actionBtn;
+
+            if (isOnline) {
+              const btn = row.querySelector('button');
+              if (btn) {
+                btn.addEventListener('click', () => {
+                  if (inSquad) invitedFriends = invitedFriends.filter(x => x.id !== f.id);
+                  else invitedFriends.push(f);
+                  SFX.tap();
+                  renderSquadSlots();
+                  updateFriendsUI();
+                });
+              }
+            }
             fl.appendChild(row);
           });
         }
@@ -3093,8 +3147,14 @@ const RAW_WORDS = [
         grid.appendChild(myChip);
         invitedFriends.forEach(f => {
           const c = document.createElement('div');
-          c.className = 'shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-500/15 border border-blue-500/30 text-[11px] font-bold text-blue-300';
-          c.innerHTML = renderAvatarSvg(f.avatar, 20) + '<span>@' + escapeHtml(f.name) + '</span>';
+          c.className = 'shrink-0 flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-xl bg-blue-500/15 border border-blue-500/30 text-[11px] font-bold text-blue-300';
+          c.innerHTML = renderAvatarSvg(f.avatar, 20) + '<span>@' + escapeHtml(f.name) + '</span><button type="button" title="Remove from party" class="ml-0.5 w-4 h-4 rounded-full bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white flex items-center justify-center text-[10px] font-extrabold transition-colors">×</button>';
+          c.querySelector('button').addEventListener('click', () => {
+            invitedFriends = invitedFriends.filter(x => x.id !== f.id);
+            SFX.tap();
+            renderSquadSlots();
+            updateFriendsUI();
+          });
           grid.appendChild(c);
         });
         document.getElementById('startSquadBtnLabel').textContent = 'Start Friends Lobby (' + (1 + invitedFriends.length) + ')';
@@ -3217,15 +3277,36 @@ const RAW_WORDS = [
         });
       }
 
+      async function removePlayerFromWaitingLobby(targetPlayer) {
+        if (mpMode !== 'host' || !targetPlayer || targetPlayer.id === mpMyPlayerId) return;
+        SFX.leave();
+        mpBroadcast({ type: 'LOBBY_KICK', targetId: targetPlayer.id });
+        if (sb && roomCode) {
+          try { await sb.from('room_players').delete().eq('room_code', roomCode).eq('user_id', targetPlayer.id); } catch (_) {}
+        }
+        privateRoomState.connectedPeers = privateRoomState.connectedPeers.filter(x => x.id !== targetPlayer.id);
+        renderWaitingLobbyPlayers(privateRoomState.connectedPeers);
+        showBannerToast('Removed @' + targetPlayer.name + ' from matchmaking.');
+      }
+
       function renderWaitingLobbyPlayers(list) {
         // Update Private Room Lobby
         const box = document.getElementById('roomLobbyPlayers');
         if (box) {
           box.innerHTML = '';
           list.forEach(p => {
+            const canRemove = mpMode === 'host' && p.id !== mpMyPlayerId;
             const d = document.createElement('div');
             d.className = 'flex items-center justify-between px-3 py-2 rounded-xl subtle-box';
-            d.innerHTML = '<div class="flex items-center gap-2">' + renderAvatarSvg(p.avatar, 26) + '<span class="text-xs font-bold txt-primary">@' + escapeHtml(p.name) + '</span></div><span class="text-[10px] font-bold text-emerald-400">Ready</span>';
+            d.innerHTML =
+              '<div class="flex items-center gap-2 min-w-0">' + renderAvatarSvg(p.avatar, 26) + '<span class="text-xs font-bold txt-primary truncate">@' + escapeHtml(p.name) + '</span></div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="text-[10px] font-bold text-emerald-400">Ready</span>' +
+                (canRemove ? '<button type="button" title="Remove player" class="px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white text-[10px] font-extrabold transition-colors">Remove</button>' : '') +
+              '</div>';
+            if (canRemove) {
+              d.querySelector('button').addEventListener('click', () => removePlayerFromWaitingLobby(p));
+            }
             box.appendChild(d);
           });
           document.getElementById('roomPlayerCountText').textContent = list.length + ' / 10';
@@ -3235,9 +3316,16 @@ const RAW_WORDS = [
         if (mmGrid) {
           mmGrid.innerHTML = '';
           list.forEach(p => {
+            const canRemove = mpMode === 'host' && p.id !== mpMyPlayerId;
             const c = document.createElement('div');
             c.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-xl subtle-box text-xs font-bold txt-primary';
-            c.innerHTML = renderAvatarSvg(p.avatar, 22) + '<span>@' + escapeHtml(p.name) + '</span>';
+            c.innerHTML =
+              renderAvatarSvg(p.avatar, 22) +
+              '<span>@' + escapeHtml(p.name) + '</span>' +
+              (canRemove ? '<button type="button" title="Remove from matchmaking" class="ml-0.5 w-4 h-4 rounded-full bg-rose-500/20 hover:bg-rose-500 text-rose-400 hover:text-white flex items-center justify-center text-[11px] font-extrabold transition-colors">×</button>' : '');
+            if (canRemove) {
+              c.querySelector('button').addEventListener('click', () => removePlayerFromWaitingLobby(p));
+            }
             mmGrid.appendChild(c);
           });
           const startBtn = document.getElementById('mmStartNowBtn');
@@ -3404,6 +3492,11 @@ const RAW_WORDS = [
               }
             }, 1000);
           }
+        } else if (payload.type === 'LOBBY_KICK' && payload.targetId === mpMyPlayerId) {
+          mpCleanup();
+          matchmakingModal.classList.add('hidden');
+          roomLobbyModal.classList.add('hidden');
+          showBannerToast('You were removed from the lobby by the host.');
         } else if (payload.type === 'PODIUM' && mpMode === 'client') {
           players = payload.players.map(p => ({ ...p }));
           totalRounds = payload.totalRounds;
